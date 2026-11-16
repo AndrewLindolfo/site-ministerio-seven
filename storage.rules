@@ -2,9 +2,47 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // The current application stores only HTTPS references in Firestore and does
-    // not upload files to Cloud Storage. Keep the bucket closed until a concrete
-    // upload path, ownership model and file validation policy are introduced.
+    function verifiedEmail() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function isPrimaryAdmin() {
+      let admin = firestore.get(/databases/(default)/documents/admins/master).data;
+      return verifiedEmail()
+        && admin.active == true
+        && admin.uid == request.auth.uid
+        && admin.email == request.auth.token.email;
+    }
+
+    // APK público do Ministério Seven. Somente o administrador principal envia
+    // arquivos; o público pode baixar um arquivo quando conhece o link exato.
+    match /app-releases/{fileName} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isPrimaryAdmin()
+        && fileName.matches('^[A-Za-z0-9][A-Za-z0-9._-]{0,195}[.]apk$')
+        && request.resource.size > 0
+        && request.resource.size <= 250 * 1024 * 1024
+        && request.resource.contentType == 'application/vnd.android.package-archive'
+        && request.resource.metadata.app == 'ministerio-seven'
+        && request.resource.metadata.version is string
+        && request.resource.metadata.version.size() <= 40;
+      allow delete: if isPrimaryAdmin();
+    }
+
+    // Cada usuário autenticado pode manter somente a própria foto de perfil.
+    // A leitura também é limitada ao dono porque o aplicativo obtém a URL
+    // autenticada após o login.
+    match /usuariosPublicos/{userId}/perfil/{fileName} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

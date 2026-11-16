@@ -113,6 +113,23 @@ function musicDownload(overrides = {}) {
   };
 }
 
+function androidAppRelease(overrides = {}) {
+  return {
+    visible: true,
+    version: "1.0.0",
+    description: "Aplicativo oficial do Ministério Seven.",
+    releaseNotes: "Primeira versão.",
+    downloadUrl: "https://firebasestorage.googleapis.com/v0/b/test/o/app-releases%2Fministerio-seven-1.0.0.apk?alt=media&token=test",
+    storagePath: "app-releases/ministerio-seven-1.0.0.apk",
+    fileName: "ministerio-seven-1.0.0.apk",
+    fileSize: 25 * 1024 * 1024,
+    sha256: "a".repeat(64),
+    updatedAt: serverTimestamp(),
+    updatedBy: primaryAuth.uid,
+    ...overrides
+  };
+}
+
 async function seedBaseData() {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
@@ -572,6 +589,13 @@ describe("administrative authorization", () => {
     }));
   });
 
+  test("cifras rejeitam BPM e compasso inválidos", async () => {
+    const db = testEnv.authenticatedContext(primaryAuth.uid, token(primaryAuth)).firestore();
+    await assertSucceeds(setDoc(doc(db, "cifras", "valid-metro-chord"), cifra({ bpm: "72", compasso: "4/4" })));
+    await assertFails(setDoc(doc(db, "cifras", "invalid-bpm-chord"), cifra({ bpm: "abc", compasso: "4/4" })));
+    await assertFails(setDoc(doc(db, "cifras", "invalid-signature-chord"), cifra({ bpm: "72", compasso: "13/9" })));
+  });
+
   test("uma cifra migrada pode corrigir o vínculo sem regravar metadados legados", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "cifras", "legacy-orphan"), cifra({
@@ -683,6 +707,60 @@ describe("administrative authorization", () => {
     }));
     const snapshot = await assertSucceeds(getDocs(collection(db, "admins")));
     assert.equal(snapshot.size, 3);
+  });
+
+  test("a versão publicada do aplicativo é pública, mas a versão oculta não vaza", async () => {
+    const primaryDb = testEnv.authenticatedContext(primaryAuth.uid, token(primaryAuth)).firestore();
+    const publicDb = testEnv.unauthenticatedContext().firestore();
+
+    await assertSucceeds(setDoc(doc(primaryDb, "config", "appAndroid"), androidAppRelease()));
+    await assertSucceeds(getDoc(doc(publicDb, "config", "appAndroid")));
+
+    await assertSucceeds(updateDoc(doc(primaryDb, "config", "appAndroid"), {
+      visible: false,
+      updatedAt: serverTimestamp(),
+      updatedBy: primaryAuth.uid
+    }));
+    await assertFails(getDoc(doc(publicDb, "config", "appAndroid")));
+    await assertSucceeds(getDoc(doc(primaryDb, "config", "appAndroid")));
+  });
+
+  test("a configuração do APK valida origem, caminho, esquema e publicação completa", async () => {
+    const primaryDb = testEnv.authenticatedContext(primaryAuth.uid, token(primaryAuth)).firestore();
+    const editorDb = testEnv.authenticatedContext(editorAuth.uid, token(editorAuth)).firestore();
+    const attackerDb = testEnv.unauthenticatedContext().firestore();
+
+    await assertFails(setDoc(doc(editorDb, "config", "appAndroid"), androidAppRelease({ updatedBy: editorAuth.uid })));
+    await assertFails(setDoc(doc(attackerDb, "config", "appAndroid"), androidAppRelease({ updatedBy: "attacker" })));
+    await assertFails(setDoc(doc(primaryDb, "config", "appAndroid"), androidAppRelease({
+      downloadUrl: "https://example.com/app.apk"
+    })));
+    await assertFails(setDoc(doc(primaryDb, "config", "appAndroid"), androidAppRelease({
+      storagePath: "app-releases/../segredo.apk"
+    })));
+    await assertFails(setDoc(doc(primaryDb, "config", "appAndroid"), androidAppRelease({
+      fileName: "ministerio-seven.exe"
+    })));
+    await assertFails(setDoc(doc(primaryDb, "config", "appAndroid"), androidAppRelease({
+      visible: true,
+      downloadUrl: "",
+      storagePath: "",
+      fileName: "",
+      fileSize: 0
+    })));
+    await assertFails(setDoc(doc(primaryDb, "config", "appAndroid"), androidAppRelease({
+      extraData: "schema pollution"
+    })));
+
+    await assertSucceeds(setDoc(doc(primaryDb, "config", "appAndroid"), androidAppRelease({
+      visible: false,
+      version: "",
+      downloadUrl: "",
+      storagePath: "",
+      fileName: "",
+      fileSize: 0,
+      sha256: ""
+    })));
   });
 
   test("activity logs are append-only and bound to the authenticated admin", async () => {

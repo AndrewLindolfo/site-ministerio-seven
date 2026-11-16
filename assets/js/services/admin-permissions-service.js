@@ -108,6 +108,7 @@ export function canAccessAdminPage(admin, pageKey = "") {
       return hasPermission(admin, "logs", "view");
     case "admins":
     case "integrantes":
+    case "aplicativo":
     case "links":
     case "backup":
       return false;

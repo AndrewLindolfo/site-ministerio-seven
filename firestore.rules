@@ -10,7 +10,9 @@ service cloud.firestore {
     // each member may read only the document matching the verified Google email.
     // usuariosPublicos and bibliotecasUsuarios are private, UID-owned documents.
     // contatos accepts validated public submissions and is otherwise admin-only.
-    // config/site is public configuration; activity_logs is an append-only audit log.
+    // config/site is public configuration; config/appAndroid contains only the
+    // current public Android release metadata (no personal data). Hidden releases
+    // are readable only by an administrator. activity_logs is an append-only audit log.
 
     function signedIn() {
       return request.auth != null;
@@ -257,8 +259,8 @@ service cloud.firestore {
         && data.cifraHtml is string && data.cifraHtml.size() <= 300000
         && data.originalKey is string && data.originalKey.size() <= 20
         && data.capo is string && data.capo.size() <= 30
-        && data.bpm is string && data.bpm.size() <= 3
-        && data.compasso is string && data.compasso.size() <= 4
+        && data.bpm is string && (data.bpm == '' || data.bpm.matches('^(?:[2-9][0-9]|[12][0-9][0-9]|300)$'))
+        && data.compasso is string && data.compasso in ['', '2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '9/8', '12/8']
         && data.instrumento in ['violao', 'guitarra', 'baixo', 'teclado']
         && data.chordColor is string && data.chordColor.size() <= 20
         && data.views is int && data.views >= 0 && data.views <= 2147483647
@@ -430,6 +432,42 @@ service cloud.firestore {
         && validContentTimes(data);
     }
 
+    function validAndroidAppRelease(data) {
+      return data.keys().hasOnly([
+          'visible', 'version', 'description', 'releaseNotes', 'downloadUrl',
+          'storagePath', 'fileName', 'fileSize', 'sha256', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasAll([
+          'visible', 'version', 'description', 'releaseNotes', 'downloadUrl',
+          'storagePath', 'fileName', 'fileSize', 'sha256', 'updatedAt', 'updatedBy'
+        ])
+        && data.visible is bool
+        && data.version is string && data.version.size() <= 40
+        && data.description is string && data.description.size() <= 1000
+        && data.releaseNotes is string && data.releaseNotes.size() <= 3000
+        && data.downloadUrl is string && data.downloadUrl.size() <= 2000
+        && (data.downloadUrl == ''
+          || data.downloadUrl.matches('^https://firebasestorage[.]googleapis[.]com/.*$'))
+        && data.storagePath is string && data.storagePath.size() <= 500
+        && (data.storagePath == ''
+          || data.storagePath.matches('^app-releases/[A-Za-z0-9][A-Za-z0-9._-]{0,199}[.]apk$'))
+        && data.fileName is string && data.fileName.size() <= 200
+        && (data.fileName == ''
+          || data.fileName.matches('^[A-Za-z0-9][A-Za-z0-9._-]{0,195}[.]apk$'))
+        && data.fileSize is int && data.fileSize >= 0 && data.fileSize <= 2147483648
+        && data.sha256 is string
+        && (data.sha256 == '' || data.sha256.matches('^[A-Fa-f0-9]{64}$'))
+        && data.updatedAt is timestamp && data.updatedAt == request.time
+        && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && (!data.visible || (
+          data.version.size() > 0
+          && data.downloadUrl.size() > 0
+          && data.storagePath.size() > 0
+          && data.fileName.size() > 0
+          && data.fileSize > 0
+        ));
+    }
+
     function canCreateNotificationFields() {
       return (!request.resource.data.showPopup || hasPermission('notificacoes', 'popup'))
         && (!request.resource.data.showTop || hasPermission('notificacoes', 'top'))
@@ -591,10 +629,18 @@ service cloud.firestore {
       allow delete: if hasPermission('contatos', 'delete');
     }
 
+    match /config/appAndroid {
+      allow get: if isAdmin() || resource.data.visible == true;
+      allow list: if false;
+      // Public APK publishing is intentionally restricted to the primary admin.
+      allow create, update: if isPrimary() && validAndroidAppRelease(request.resource.data);
+      allow delete: if isPrimary();
+    }
+
     match /config/{documentId} {
       allow get: if documentId == 'site';
       allow list: if false;
-      allow create, update, delete: if isPrimary();
+      allow create, update, delete: if isPrimary() && documentId == 'site';
     }
 
     match /activity_logs/{documentId} {

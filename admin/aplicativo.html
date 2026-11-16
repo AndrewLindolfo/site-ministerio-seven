@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-DKM3MTBKQ6"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","G-DKM3MTBKQ6");</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aplicativo Android | Admin Seven</title>
+  <link rel="stylesheet" href="../assets/css/main.css" />
+  <link rel="stylesheet" href="../assets/css/theme.css" />
+  <link rel="stylesheet" href="../assets/css/layout.css" />
+  <link rel="stylesheet" href="../assets/css/animations.css" />
+  <link rel="stylesheet" href="../assets/css/responsive.css" />
+  <link rel="stylesheet" href="../assets/css/admin.css" />
+  <link rel="stylesheet" href="../assets/css/pages/admin-aplicativo.css" />
+</head>
+<body>
+<header class="admin-topbar">
+  <div class="container admin-topbar-inner">
+    <a href="./index.html" class="admin-brand" aria-label="Voltar ao painel"><img src="../assets/img/v7/icon_120.png" alt="V7" class="admin-v7" /><strong>Área de Administração</strong></a>
+    <div class="header-actions">
+      <button type="button" id="theme-toggle" aria-label="Alternar tema">🌙</button>
+      <div class="admin-account">
+        <button type="button" id="admin-account-toggle">Conta</button>
+        <div id="admin-account-menu" class="admin-account-menu hidden"><img id="admin-user-photo" src="../assets/img/v7/icon_120.png" alt="Conta" class="admin-user-photo" /><p id="admin-user-email">admin@exemplo.com</p><button type="button" id="admin-logout-button">Sair</button></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="admin-section-page">
+  <section class="container app-admin-shell">
+    <a href="./index.html" class="admin-back-link">← Voltar ao painel</a>
+    <div class="app-admin-heading">
+      <div><span class="app-admin-kicker">Android</span><h1>Aplicativo</h1><p class="admin-intro">Envie o APK oficial e controle quando o download aparece no site.</p></div>
+      <div id="app-publish-badge" class="app-publish-badge is-hidden">Não publicado</div>
+    </div>
+
+    <section id="app-current-release" class="app-current-release hidden" aria-live="polite">
+      <div><span>Versão atual</span><strong id="app-current-version">—</strong><p id="app-current-meta"></p></div>
+      <a id="app-current-download" class="button-outline" href="#" rel="noopener">Testar download</a>
+    </section>
+
+    <form id="admin-app-form" class="admin-form app-admin-form">
+      <label class="app-visibility-control">
+        <span><strong>Exibir aplicativo no site</strong><small>Quando ativado, “Aplicativo” aparece no menu público de todas as páginas.</small></span>
+        <span class="app-switch"><input type="checkbox" id="app-visible" /><span aria-hidden="true"></span></span>
+      </label>
+
+      <div class="app-upload-zone">
+        <input type="file" id="app-apk-file" accept=".apk,application/vnd.android.package-archive" />
+        <label for="app-apk-file">
+          <span class="app-upload-icon" aria-hidden="true">APK</span>
+          <strong>Selecionar o arquivo do aplicativo</strong>
+          <small id="app-file-label">Escolha um arquivo .apk de até 250 MB</small>
+        </label>
+      </div>
+
+      <label class="admin-field-block"><span>Versão do aplicativo</span><input type="text" id="app-version" maxlength="40" placeholder="Ex.: 1.0.0" /></label>
+      <label class="admin-field-block"><span>Descrição breve</span><textarea id="app-description" maxlength="1000" placeholder="Explique de forma simples o que o aplicativo oferece."></textarea></label>
+      <label class="admin-field-block"><span>Novidades desta versão</span><textarea id="app-release-notes" maxlength="3000" placeholder="Uma novidade por linha (opcional)."></textarea></label>
+
+      <div id="app-upload-progress-wrap" class="app-upload-progress hidden" aria-live="polite">
+        <div><span id="app-upload-progress-label">Enviando APK…</span><strong id="app-upload-progress-value">0%</strong></div>
+        <progress id="app-upload-progress" value="0" max="100"></progress>
+      </div>
+
+      <div class="admin-form-actions"><button type="submit" id="app-save-button" class="button-primary">Salvar aplicativo</button></div>
+      <p id="admin-app-status" class="admin-status" role="status" aria-live="polite"></p>
+    </form>
+
+    <aside class="app-admin-note"><strong>Antes de publicar</strong><p>Use sempre um APK de produção assinado. Depois de salvar, teste o download e a instalação em um celular Android.</p></aside>
+  </section>
+</main>
+<div id="global-loading" class="global-loading hidden" aria-hidden="true"><div class="spinner"></div></div>
+<script type="module" src="../assets/js/app.js"></script>
+<script type="module" src="../assets/js/auth-guard.js"></script>
+<script type="module" src="../assets/js/pages/admin-aplicativo.js"></script>
+</body>
+</html>

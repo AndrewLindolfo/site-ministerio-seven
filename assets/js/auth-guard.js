@@ -20,6 +20,7 @@ function resolveAdminPageKey() {
   if (path.endsWith("/admin/downloads-por-musica.html")) return "downloads-por-musica";
   if (path.endsWith("/admin/contatos.html")) return "contatos";
   if (path.endsWith("/admin/notificacoes.html")) return "notificacoes";
+  if (path.endsWith("/admin/aplicativo.html")) return "aplicativo";
   if (path.endsWith("/admin/links.html")) return "links";
   if (path.endsWith("/admin/backup.html")) return "backup";
   if (path.endsWith("/admin/logs.html")) return "logs";

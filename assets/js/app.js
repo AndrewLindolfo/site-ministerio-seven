@@ -86,6 +86,9 @@ document.addEventListener("DOMContentLoaded", () => {
   initPublicAuthShell();
   initMobileMenu();
   initDownloadsSplitMenu();
+  import("./modules/android-app-download.js")
+    .then(({ initAndroidAppDownload }) => initAndroidAppDownload())
+    .catch((error) => console.error("Erro ao carregar o download do aplicativo.", error));
   document.addEventListener("seven:public-auth-request", async () => {
     const module = await loadPublicAuth();
     const user = await module.whenPublicAuthReady();

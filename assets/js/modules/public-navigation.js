@@ -1,12 +1,13 @@
 const PUBLIC_NAV_ITEMS = [
-  ["Início", "./index.html"],
-  ["Músicas", "./musicas.html"],
-  ["Cifras", "./cifras.html"],
-  ["Agenda", "./agenda.html"],
-  ["Álbuns", "./fotos.html"],
-  ["Downloads", "./downloads.html"],
-  ["Ferramentas", "./ferramentas.html"],
-  ["Contato", "./contato.html"]
+  { label: "Início", href: "./index.html" },
+  { label: "Músicas", href: "./musicas.html" },
+  { label: "Cifras", href: "./cifras.html" },
+  { label: "Agenda", href: "./agenda.html" },
+  { label: "Álbuns", href: "./fotos.html" },
+  { label: "Downloads", href: "./downloads.html" },
+  { label: "Ferramentas", href: "./ferramentas.html" },
+  { label: "Contato", href: "./contato.html" },
+  { label: "Aplicativo", action: "android-app" }
 ];
 
 function normalizePath(path = "") {
@@ -14,7 +15,16 @@ function normalizePath(path = "") {
   return clean.split("/").pop()?.replace(/\.html$/i, "") || "index";
 }
 
-function createLink(label, href, mobile = false) {
+function createLink(item, mobile = false) {
+  const { label, href, action } = item;
+  if (action === "android-app") {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.className = mobile ? "mobile-nav-link mobile-nav-action hidden" : "main-nav-action hidden";
+    button.dataset.androidAppTrigger = "true";
+    return button;
+  }
   const link = document.createElement("a");
   link.href = href;
   link.textContent = label;
@@ -27,7 +37,7 @@ function createLink(label, href, mobile = false) {
 }
 
 function rebuildDesktopNavigation(nav) {
-  nav.replaceChildren(...PUBLIC_NAV_ITEMS.map(([label, href]) => createLink(label, href)));
+  nav.replaceChildren(...PUBLIC_NAV_ITEMS.map((item) => createLink(item)));
 }
 
 function rebuildMobileNavigation(nav) {
@@ -40,7 +50,7 @@ function rebuildMobileNavigation(nav) {
   }
   nav.replaceChildren(
     close,
-    ...PUBLIC_NAV_ITEMS.map(([label, href]) => createLink(label, href, true))
+    ...PUBLIC_NAV_ITEMS.map((item) => createLink(item, true))
   );
 }
 

@@ -730,6 +730,17 @@ describe("administrative authorization", () => {
     const editorDb = testEnv.authenticatedContext(editorAuth.uid, token(editorAuth)).firestore();
     const attackerDb = testEnv.unauthenticatedContext().firestore();
 
+    const releaseWithoutOptionalText = androidAppRelease();
+    delete releaseWithoutOptionalText.version;
+    delete releaseWithoutOptionalText.description;
+    delete releaseWithoutOptionalText.releaseNotes;
+    await assertSucceeds(setDoc(doc(primaryDb, "config", "appAndroid"), releaseWithoutOptionalText));
+    await assertSucceeds(setDoc(doc(primaryDb, "config", "appAndroid"), androidAppRelease({
+      version: "",
+      description: "",
+      releaseNotes: ""
+    })));
+
     await assertFails(setDoc(doc(editorDb, "config", "appAndroid"), androidAppRelease({ updatedBy: editorAuth.uid })));
     await assertFails(setDoc(doc(attackerDb, "config", "appAndroid"), androidAppRelease({ updatedBy: "attacker" })));
     await assertFails(setDoc(doc(primaryDb, "config", "appAndroid"), androidAppRelease({

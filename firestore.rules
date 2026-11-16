@@ -438,13 +438,13 @@ service cloud.firestore {
           'storagePath', 'fileName', 'fileSize', 'sha256', 'updatedAt', 'updatedBy'
         ])
         && data.keys().hasAll([
-          'visible', 'version', 'description', 'releaseNotes', 'downloadUrl',
+          'visible', 'downloadUrl',
           'storagePath', 'fileName', 'fileSize', 'sha256', 'updatedAt', 'updatedBy'
         ])
         && data.visible is bool
-        && data.version is string && data.version.size() <= 40
-        && data.description is string && data.description.size() <= 1000
-        && data.releaseNotes is string && data.releaseNotes.size() <= 3000
+        && data.get('version', '') is string && data.get('version', '').size() <= 40
+        && data.get('description', '') is string && data.get('description', '').size() <= 1000
+        && data.get('releaseNotes', '') is string && data.get('releaseNotes', '').size() <= 3000
         && data.downloadUrl is string && data.downloadUrl.size() <= 2000
         && (data.downloadUrl == ''
           || data.downloadUrl.matches('^https://firebasestorage[.]googleapis[.]com/.*$'))
@@ -460,8 +460,7 @@ service cloud.firestore {
         && data.updatedAt is timestamp && data.updatedAt == request.time
         && data.updatedBy is string && data.updatedBy == request.auth.uid
         && (!data.visible || (
-          data.version.size() > 0
-          && data.downloadUrl.size() > 0
+          data.downloadUrl.size() > 0
           && data.storagePath.size() > 0
           && data.fileName.size() > 0
           && data.fileSize > 0

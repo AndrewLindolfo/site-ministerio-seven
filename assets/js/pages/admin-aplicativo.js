@@ -1,4 +1,5 @@
 import { watchAuth, getAdminProfileForUser } from "../auth.js";
+import { auth } from "../firebase.js";
 import { explainFirebaseError } from "../db.js";
 import { isPrimaryAdmin } from "../services/admin-permissions-service.js";
 import { recordAdminActivity } from "../services/admin-activity-service.js";
@@ -94,7 +95,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const file = event.target.files?.[0] || null;
     byId("app-file-label").textContent = file ? `${file.name} • ${formatBytes(file.size)}` : "Escolha um arquivo .apk de até 250 MB";
     if (file) {
-      try { validateApkFile(file); setStatus("APK selecionado. Confira a versão antes de salvar."); }
+      try { validateApkFile(file); setStatus("APK selecionado. Você já pode salvar; os outros campos são opcionais."); }
       catch (error) { setStatus(error.message, true); }
     }
   });
@@ -104,7 +105,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!canManage) return setStatus("Somente o administrador principal pode publicar o aplicativo.", true);
     const file = byId("app-apk-file").files?.[0] || null;
     const version = byId("app-version").value.trim();
-    if (file && !version) return setStatus("Informe a versão do aplicativo antes de enviar o APK.", true);
     if (!file && !currentRelease && byId("app-visible").checked) return setStatus("Selecione um APK antes de publicar.", true);
 
     setFormBusy(true);
@@ -112,6 +112,9 @@ document.addEventListener("DOMContentLoaded", () => {
     let uploaded = null;
     let releaseSaved = false;
     try {
+      // Atualiza as credenciais antes de uma operação longa de Storage. Isso
+      // evita bloqueios quando a aba ficou aberta com um token antigo.
+      await auth.currentUser?.getIdToken(true);
       if (file) {
         setStatus("Validando e enviando o APK…");
         setProgress(0);

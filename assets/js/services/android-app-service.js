@@ -148,7 +148,7 @@ export async function saveAndroidAppRelease(payload = {}) {
     updatedBy: currentUser.uid
   };
 
-  if (data.visible && (!data.version || !data.downloadUrl || !data.storagePath || !data.fileSize)) {
+  if (data.visible && (!data.downloadUrl || !data.storagePath || !data.fileSize)) {
     throw new Error("Envie um APK válido antes de deixar o aplicativo visível no site.");
   }
   if (data.downloadUrl && !/^https:\/\/firebasestorage\.googleapis\.com\//i.test(data.downloadUrl)) {

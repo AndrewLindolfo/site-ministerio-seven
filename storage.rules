@@ -2,18 +2,11 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    function verifiedEmail() {
+    function isPrimaryAdmin() {
       return request.auth != null
         && request.auth.token.email is string
-        && request.auth.token.email_verified == true;
-    }
-
-    function isPrimaryAdmin() {
-      let admin = firestore.get(/databases/(default)/documents/admins/master).data;
-      return verifiedEmail()
-        && admin.active == true
-        && admin.uid == request.auth.uid
-        && admin.email == request.auth.token.email;
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'lindolfoandrew0@gmail.com';
     }
 
     // APK público do Ministério Seven. Somente o administrador principal envia

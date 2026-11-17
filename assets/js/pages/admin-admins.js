@@ -11,6 +11,7 @@ const LABELS = {
   contatos: { view: "Pode ver", delete: "Pode excluir" },
   notificacoes: { create: "Pode criar", edit: "Pode editar", delete: "Pode excluir", popup: "Usar pop-up", top: "Usar exibir no topo", buttonLink: "Usar botão/link", beforeStart: "Usar exibir antes da data de início" },
   ensaios: { create: "Pode criar", edit: "Pode editar", delete: "Pode excluir" },
+  tutoriais: { create: "Pode criar", edit: "Pode editar", delete: "Pode excluir" },
   logs: { view: "Pode ver" }
 };
 

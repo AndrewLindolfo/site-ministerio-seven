@@ -11,6 +11,7 @@ function resolveCardVisibility(admin, key = "") {
     case "downloads": return canAccessAdminPage(admin, "downloads");
     case "contatos": return canAccessAdminPage(admin, "contatos");
     case "notificacoes": return canAccessAdminPage(admin, "notificacoes");
+    case "tutoriais": return canAccessAdminPage(admin, "tutoriais");
     case "ensaios": return canAccessAdminPage(admin, "modo-ensaio");
     case "aplicativo": return isPrimaryAdmin(admin);
     case "links":

@@ -6,7 +6,7 @@ import {
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getPublicUserProfile, normalizeProfilePhotoUrl, savePublicUserProfile } from "./services/public-user-service.js";
-import { getMemberProfileForUser } from "./services/member-permissions-service.js";
+import { getMemberProfileForUser, memberCanViewTutorials } from "./services/member-permissions-service.js";
 import {
   clearPublicAuthPreview,
   ensurePublicUserSlot,
@@ -151,6 +151,7 @@ async function buildProfileData(user) {
     phone: profile?.phone || "",
     isAdmin: false,
     isMember: false,
+    canViewTutorials: false,
     isNewProfile: !profile
   };
 }
@@ -199,6 +200,13 @@ async function renderLoggedIn(slot, profile) {
     rehearsalLink.textContent = "Ensaios";
     dropdown.insertBefore(rehearsalLink, dropdown.lastElementChild);
   }
+  if (profile.canViewTutorials && dropdown) {
+    const tutorialsLink = document.createElement("a");
+    tutorialsLink.href = "./tutoriais.html";
+    tutorialsLink.className = "public-user-member-link";
+    tutorialsLink.textContent = "Tutoriais do Site";
+    dropdown.insertBefore(tutorialsLink, dropdown.lastElementChild);
+  }
   currentMenu = dropdown;
 
   toggle?.addEventListener("click", (event) => {
@@ -235,7 +243,10 @@ async function renderHeaderAuth(user) {
   const profile = profileResult.value;
   if (adminResult.status === "fulfilled") profile.isAdmin = Boolean(adminResult.value);
   else console.warn("Não foi possível verificar o acesso administrativo.", adminResult.reason);
-  if (memberResult.status === "fulfilled") profile.isMember = Boolean(memberResult.value);
+  if (memberResult.status === "fulfilled") {
+    profile.isMember = Boolean(memberResult.value);
+    profile.canViewTutorials = memberCanViewTutorials(memberResult.value);
+  }
   else console.warn("Não foi possível verificar o acesso de integrante.", memberResult.reason);
   currentUser = { ...profile, firebaseUser: user };
   if (profile.isNewProfile) {

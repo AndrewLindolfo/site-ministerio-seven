@@ -13,6 +13,7 @@ export const BACKUP_COLLECTIONS = [
   "downloads",
   "downloadsPorMusica",
   "notificacoes",
+  "tutoriaisSite",
   "contatos",
   "config",
   "activity_logs"

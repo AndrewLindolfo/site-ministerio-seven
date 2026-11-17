@@ -130,6 +130,19 @@ function androidAppRelease(overrides = {}) {
   };
 }
 
+function siteTutorial(overrides = {}) {
+  return {
+    title: "Como usar o modo ensaio",
+    normalizedTitle: "como usar o modo ensaio",
+    youtubeId: "dQw4w9WgXcQ",
+    youtubeUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    order: 1,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    ...overrides
+  };
+}
+
 async function seedBaseData() {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
@@ -155,6 +168,7 @@ async function seedBaseData() {
           popup: false, top: false, buttonLink: false, beforeStart: false
         },
         ensaios: { create: true, edit: true, delete: false },
+        tutoriais: { create: true, edit: true, delete: false },
         logs: { view: false }
       }
     });
@@ -171,23 +185,41 @@ async function seedBaseData() {
     await setDoc(doc(db, "integrantes", `email_${memberAuth.email}`), {
       name: "Integrante completo", email: memberAuth.email, uid: memberAuth.uid,
       active: true, pendingUid: false,
-      permissions: { ensaios: { create: true, edit: true, delete: true } },
+      permissions: {
+        ensaios: { create: true, edit: true, delete: true },
+        tutoriais: { view: true }
+      },
       createdAt: new Date(), updatedAt: new Date(), uidBoundAt: new Date()
     });
     await setDoc(doc(db, "integrantes", `email_${viewerAuth.email}`), {
       name: "Integrante leitor", email: viewerAuth.email, uid: viewerAuth.uid,
       active: true, pendingUid: false,
-      permissions: { ensaios: { create: false, edit: false, delete: false } },
+      permissions: {
+        ensaios: { create: false, edit: false, delete: false },
+        tutoriais: { view: false }
+      },
       createdAt: new Date(), updatedAt: new Date(), uidBoundAt: new Date()
     });
     await setDoc(doc(db, "integrantes", `email_${memberCreatorAuth.email}`), {
       name: "Integrante criador", email: memberCreatorAuth.email, uid: memberCreatorAuth.uid,
       active: true, pendingUid: false,
-      permissions: { ensaios: { create: true, edit: false, delete: false } },
+      permissions: {
+        ensaios: { create: true, edit: false, delete: false },
+        tutoriais: { view: false }
+      },
       createdAt: new Date(), updatedAt: new Date(), uidBoundAt: new Date()
     });
     await setDoc(doc(db, "musicas", "active-song"), musica());
     await setDoc(doc(db, "musicas", "hidden-song"), musica({ active: false, title: "Oculta", slug: "oculta" }));
+    await setDoc(doc(db, "tutoriaisSite", "tutorial-one"), {
+      title: "Como usar o modo ensaio",
+      normalizedTitle: "como usar o modo ensaio",
+      youtubeId: "dQw4w9WgXcQ",
+      youtubeUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      order: 1,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    });
   });
 }
 
@@ -339,7 +371,10 @@ describe("member rehearsal authorization", () => {
     const memberDb = testEnv.authenticatedContext(memberAuth.uid, token(memberAuth)).firestore();
     const data = {
       name: "Novo integrante", email: "new-member@example.com",
-      permissions: { ensaios: { create: true, edit: false, delete: false } },
+      permissions: {
+        ensaios: { create: true, edit: false, delete: false },
+        tutoriais: { view: true }
+      },
       active: true, pendingUid: true,
       createdAt: serverTimestamp(), updatedAt: serverTimestamp()
     };
@@ -368,6 +403,37 @@ describe("member rehearsal authorization", () => {
     await assertFails(updateDoc(doc(invitedDb, "integrantes", `email_${invited.email}`), {
       permissions: { ensaios: { create: true, edit: true, delete: true } }
     }));
+  });
+
+  test("novos integrantes vinculam a conta com a permissão de tutoriais", async () => {
+    const invited = { uid: "tutorial-member-uid", email: "tutorial-member@example.com", email_verified: true };
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "integrantes", `email_${invited.email}`), {
+        name: "Integrante dos tutoriais", email: invited.email, active: true, pendingUid: true,
+        permissions: {
+          ensaios: { create: false, edit: false, delete: false },
+          tutoriais: { view: true }
+        },
+        createdAt: new Date(), updatedAt: new Date()
+      });
+    });
+    const db = testEnv.authenticatedContext(invited.uid, token(invited)).firestore();
+    await assertSucceeds(updateDoc(doc(db, "integrantes", `email_${invited.email}`), {
+      uid: invited.uid, pendingUid: false, uidBoundAt: serverTimestamp(), updatedAt: serverTimestamp()
+    }));
+    await assertSucceeds(getDocs(collection(db, "tutoriaisSite")));
+  });
+
+  test("somente integrantes autorizados conseguem ler tutoriais", async () => {
+    const authorizedDb = testEnv.authenticatedContext(memberAuth.uid, token(memberAuth)).firestore();
+    const deniedDb = testEnv.authenticatedContext(viewerAuth.uid, token(viewerAuth)).firestore();
+    const publicDb = testEnv.unauthenticatedContext().firestore();
+    await assertSucceeds(getDocs(collection(authorizedDb, "tutoriaisSite")));
+    await assertSucceeds(getDoc(doc(authorizedDb, "tutoriaisSite", "tutorial-one")));
+    await assertFails(getDocs(collection(deniedDb, "tutoriaisSite")));
+    await assertFails(getDoc(doc(deniedDb, "tutoriaisSite", "tutorial-one")));
+    await assertFails(getDocs(collection(publicDb, "tutoriaisSite")));
+    await assertFails(getDoc(doc(publicDb, "tutoriaisSite", "tutorial-one")));
   });
 
   test("unverified, inactive and mismatched identities cannot become members", async () => {
@@ -515,6 +581,40 @@ describe("administrative authorization", () => {
       createdAt: serverTimestamp(), updatedAt: serverTimestamp()
     });
     await assertSucceeds(batch.commit());
+  });
+
+  test("administradores respeitam permissões granulares de tutoriais", async () => {
+    const editorDb = testEnv.authenticatedContext(editorAuth.uid, token(editorAuth)).firestore();
+    const primaryDb = testEnv.authenticatedContext(primaryAuth.uid, token(primaryAuth)).firestore();
+    await assertSucceeds(setDoc(doc(editorDb, "tutoriaisSite", "admin-tutorial"), siteTutorial()));
+    await assertSucceeds(updateDoc(doc(editorDb, "tutoriaisSite", "admin-tutorial"), {
+      title: "Modo ensaio atualizado",
+      normalizedTitle: "modo ensaio atualizado",
+      updatedAt: serverTimestamp()
+    }));
+    await assertFails(deleteDoc(doc(editorDb, "tutoriaisSite", "admin-tutorial")));
+    await assertSucceeds(deleteDoc(doc(primaryDb, "tutoriaisSite", "admin-tutorial")));
+  });
+
+  test("tutoriais rejeitam YouTube inválido, limites, poluição e bypass de atualização", async () => {
+    const db = testEnv.authenticatedContext(primaryAuth.uid, token(primaryAuth)).firestore();
+    await assertFails(setDoc(doc(db, "tutoriaisSite", "bad-id"), siteTutorial({ youtubeId: "curto" })));
+    await assertFails(setDoc(doc(db, "tutoriaisSite", "mismatch-url"), siteTutorial({
+      youtubeUrl: "https://www.youtube.com/watch?v=abcdefghijk"
+    })));
+    await assertFails(setDoc(doc(db, "tutoriaisSite", "bad-order"), siteTutorial({ order: 0 })));
+    await assertFails(setDoc(doc(db, "tutoriaisSite", "huge-title"), siteTutorial({ title: "x".repeat(161) })));
+    await assertFails(setDoc(doc(db, "tutoriaisSite", "polluted"), siteTutorial({ role: "admin" })));
+
+    await assertSucceeds(setDoc(doc(db, "tutoriaisSite", "valid-tutorial"), siteTutorial()));
+    await assertFails(updateDoc(doc(db, "tutoriaisSite", "valid-tutorial"), {
+      title: "x".repeat(161),
+      updatedAt: serverTimestamp()
+    }));
+    await assertFails(updateDoc(doc(db, "tutoriaisSite", "valid-tutorial"), {
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    }));
   });
 
   test("administrador apenas criador não injeta músicas no modo ensaio de outra pessoa", async () => {

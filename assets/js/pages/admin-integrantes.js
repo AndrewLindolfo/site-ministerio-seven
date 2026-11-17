@@ -22,7 +22,10 @@ function setStatus(message = "", error = false) {
 function readPermissions() {
   const permissions = cloneDefaultMemberPermissions();
   document.querySelectorAll("[data-member-permission]").forEach((input) => {
-    permissions.ensaios[input.dataset.memberPermission] = input.checked === true;
+    const [moduleKey, permissionKey] = input.dataset.memberPermission.split(".");
+    if (permissions[moduleKey] && permissionKey in permissions[moduleKey]) {
+      permissions[moduleKey][permissionKey] = input.checked === true;
+    }
   });
   return permissions;
 }
@@ -30,7 +33,8 @@ function readPermissions() {
 function writePermissions(member = null) {
   const permissions = getEffectiveMemberPermissions(member);
   document.querySelectorAll("[data-member-permission]").forEach((input) => {
-    input.checked = permissions.ensaios[input.dataset.memberPermission] === true;
+    const [moduleKey, permissionKey] = input.dataset.memberPermission.split(".");
+    input.checked = permissions?.[moduleKey]?.[permissionKey] === true;
   });
 }
 
@@ -44,8 +48,12 @@ function resetForm() {
 }
 
 function permissionTags(member) {
-  const permissions = getEffectiveMemberPermissions(member).ensaios;
-  return Object.entries(permissions).filter(([, enabled]) => enabled).map(([key]) => ({ create: "Criar", edit: "Editar", delete: "Excluir" }[key]));
+  const permissions = getEffectiveMemberPermissions(member);
+  const tags = Object.entries(permissions.ensaios)
+    .filter(([, enabled]) => enabled)
+    .map(([key]) => ({ create: "Criar ensaio", edit: "Editar ensaio", delete: "Excluir ensaio" }[key]));
+  if (permissions.tutoriais.view) tags.push("Ver tutoriais");
+  return tags;
 }
 
 function renderList() {

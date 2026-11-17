@@ -120,6 +120,11 @@ service cloud.firestore {
         && get(memberPath()).data.permissions.get('ensaios', {}).get(permissionName, false) == true;
     }
 
+    function memberHasTutorialAccess() {
+      return isMember()
+        && get(memberPath()).data.permissions.get('tutoriais', {}).get('view', false) == true;
+    }
+
     function canManageEnsaios(permissionName) {
       return hasPermission('ensaios', permissionName) || memberHasPermission(permissionName);
     }
@@ -162,19 +167,31 @@ service cloud.firestore {
         && data.name is string && data.name.size() > 0 && data.name.size() <= 150
         && data.email is string && data.email.size() > 5 && data.email.size() <= 254
         && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
-        && data.permissions is map && data.permissions.keys().hasOnly(['ensaios'])
+        && data.permissions is map && data.permissions.keys().hasOnly(['ensaios', 'tutoriais'])
+        && data.permissions.keys().hasAll(['ensaios'])
         && data.permissions.ensaios is map
         && data.permissions.ensaios.keys().hasOnly(['create', 'edit', 'delete'])
         && data.permissions.ensaios.keys().hasAll(['create', 'edit', 'delete'])
         && data.permissions.ensaios.create is bool
         && data.permissions.ensaios.edit is bool
         && data.permissions.ensaios.delete is bool
+        && (!('tutoriais' in data.permissions) || (
+          data.permissions.tutoriais is map
+          && data.permissions.tutoriais.keys().hasOnly(['view'])
+          && data.permissions.tutoriais.keys().hasAll(['view'])
+          && data.permissions.tutoriais.view is bool
+        ))
         && data.active is bool
         && data.pendingUid is bool
         && (!('uid' in data) || (data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
         && (!('uidBoundAt' in data) || data.uidBoundAt is timestamp);
+    }
+
+    function validMemberAdminWrite(data) {
+      return validMember(data)
+        && data.permissions.keys().hasAll(['ensaios', 'tutoriais']);
     }
 
     function validAuditFields(data) {
@@ -467,6 +484,27 @@ service cloud.firestore {
         ));
     }
 
+    function validSiteTutorial(data) {
+      return data.keys().hasOnly([
+          'title', 'normalizedTitle', 'youtubeId', 'youtubeUrl', 'order',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'title', 'normalizedTitle', 'youtubeId', 'youtubeUrl', 'order',
+          'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.normalizedTitle is string
+        && data.normalizedTitle.size() >= 1 && data.normalizedTitle.size() <= 160
+        && data.youtubeId is string
+        && data.youtubeId.matches('^[A-Za-z0-9_-]{11}$')
+        && data.youtubeUrl is string
+        && data.youtubeUrl == 'https://www.youtube.com/watch?v=' + data.youtubeId
+        && data.order is int && data.order >= 1 && data.order <= 9999
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     function canCreateNotificationFields() {
       return (!request.resource.data.showPopup || hasPermission('notificacoes', 'popup'))
         && (!request.resource.data.showTop || hasPermission('notificacoes', 'top'))
@@ -489,11 +527,11 @@ service cloud.firestore {
       allow list: if isPrimary();
       allow create: if isPrimary()
         && memberDocumentId == 'email_' + request.resource.data.email
-        && validMember(request.resource.data);
+        && validMemberAdminWrite(request.resource.data);
       allow update: if (isPrimary()
           && memberDocumentId == 'email_' + request.resource.data.email
           && uidNotModified()
-          && validMember(request.resource.data))
+          && validMemberAdminWrite(request.resource.data))
         || (isValidMemberUidBinding(memberDocumentId) && validMember(request.resource.data));
       allow delete: if isPrimary();
     }
@@ -626,6 +664,19 @@ service cloud.firestore {
         && request.resource.data.lido == true
         && request.resource.data.readAt == request.time;
       allow delete: if hasPermission('contatos', 'delete');
+    }
+
+    match /tutoriaisSite/{documentId} {
+      allow get, list: if isAdmin() || memberHasTutorialAccess();
+      allow create: if hasPermission('tutoriais', 'create')
+        && validSiteTutorial(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if hasPermission('tutoriais', 'edit')
+        && validSiteTutorial(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if hasPermission('tutoriais', 'delete');
     }
 
     match /config/appAndroid {

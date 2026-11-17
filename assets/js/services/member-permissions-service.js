@@ -10,7 +10,8 @@ import {
 
 export const MEMBER_COLLECTION = "integrantes";
 export const DEFAULT_MEMBER_PERMISSIONS = {
-  ensaios: { create: false, edit: false, delete: false }
+  ensaios: { create: false, edit: false, delete: false },
+  tutoriais: { view: false }
 };
 
 export function normalizeMemberEmail(value = "") {
@@ -27,8 +28,10 @@ export function cloneDefaultMemberPermissions() {
 
 function mergeMemberPermissions(incoming = {}) {
   const output = cloneDefaultMemberPermissions();
-  Object.keys(output.ensaios).forEach((key) => {
-    output.ensaios[key] = incoming?.ensaios?.[key] === true;
+  Object.entries(output).forEach(([moduleKey, permissions]) => {
+    Object.keys(permissions).forEach((key) => {
+      output[moduleKey][key] = incoming?.[moduleKey]?.[key] === true;
+    });
   });
   return output;
 }
@@ -39,6 +42,10 @@ export function getEffectiveMemberPermissions(member = null) {
 
 export function memberHasPermission(member, action = "") {
   return getEffectiveMemberPermissions(member)?.ensaios?.[action] === true;
+}
+
+export function memberCanViewTutorials(member = null) {
+  return getEffectiveMemberPermissions(member)?.tutoriais?.view === true;
 }
 
 async function getAccessibleMemberDocument(id = "") {

@@ -28,6 +28,7 @@ export const DEFAULT_PERMISSIONS = {
     popup: false, top: false, buttonLink: false, beforeStart: false
   },
   ensaios: { create: false, edit: false, delete: false },
+  tutoriais: { create: false, edit: false, delete: false },
   logs: { view: false }
 };
 
@@ -138,6 +139,8 @@ export function canAccessAdminPage(admin, pageKey = "") {
       return hasAnyModulePermission(admin, "contatos");
     case "notificacoes":
       return hasAnyModulePermission(admin, "notificacoes");
+    case "tutoriais":
+      return hasAnyModulePermission(admin, "tutoriais");
     case "modo-ensaio":
       return hasAnyModulePermission(admin, "ensaios");
     case "editor-modo-ensaio-create":

@@ -143,6 +143,23 @@ function siteTutorial(overrides = {}) {
   };
 }
 
+function uploadedSiteTutorial(overrides = {}) {
+  return {
+    title: "Conheça o site",
+    normalizedTitle: "conheca o site",
+    source: "upload",
+    storagePath: "tutorial-videos/tutorial-upload/conheca-o-site.mp4",
+    downloadUrl: "https://firebasestorage.googleapis.com/v0/b/test/o/tutorial-videos%2Ftutorial-upload%2Fconheca-o-site.mp4?alt=media&token=test",
+    fileName: "conheca-o-site.mp4",
+    fileSize: 42 * 1024 * 1024,
+    contentType: "video/mp4",
+    order: 2,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    ...overrides
+  };
+}
+
 async function seedBaseData() {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
@@ -613,6 +630,52 @@ describe("administrative authorization", () => {
     }));
     await assertFails(updateDoc(doc(db, "tutoriaisSite", "valid-tutorial"), {
       createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    }));
+  });
+
+  test("tutoriais aceitam upload MP4 seguro e preservam documentos atuais do YouTube", async () => {
+    const db = testEnv.authenticatedContext(primaryAuth.uid, token(primaryAuth)).firestore();
+    await assertSucceeds(setDoc(doc(db, "tutoriaisSite", "legacy-youtube"), siteTutorial()));
+    await assertSucceeds(setDoc(doc(db, "tutoriaisSite", "explicit-youtube"), siteTutorial({
+      source: "youtube",
+      storagePath: "",
+      downloadUrl: "",
+      fileName: "",
+      fileSize: 0,
+      contentType: ""
+    })));
+    await assertSucceeds(setDoc(doc(db, "tutoriaisSite", "uploaded-video"), uploadedSiteTutorial()));
+    await assertSucceeds(updateDoc(doc(db, "tutoriaisSite", "uploaded-video"), {
+      title: "Conheça o site atualizado",
+      normalizedTitle: "conheca o site atualizado",
+      updatedAt: serverTimestamp()
+    }));
+  });
+
+  test("uploads de tutoriais rejeitam origem, caminho, arquivo, tamanho e MIME inválidos", async () => {
+    const db = testEnv.authenticatedContext(primaryAuth.uid, token(primaryAuth)).firestore();
+    await assertFails(setDoc(doc(db, "tutoriaisSite", "external-url"), uploadedSiteTutorial({
+      downloadUrl: "https://example.com/video.mp4"
+    })));
+    await assertFails(setDoc(doc(db, "tutoriaisSite", "path-traversal"), uploadedSiteTutorial({
+      storagePath: "tutorial-videos/tutorial-upload/../segredo.mp4"
+    })));
+    await assertFails(setDoc(doc(db, "tutoriaisSite", "bad-extension"), uploadedSiteTutorial({
+      fileName: "video.exe"
+    })));
+    await assertFails(setDoc(doc(db, "tutoriaisSite", "empty-file"), uploadedSiteTutorial({ fileSize: 0 })));
+    await assertFails(setDoc(doc(db, "tutoriaisSite", "huge-file"), uploadedSiteTutorial({ fileSize: 524288001 })));
+    await assertFails(setDoc(doc(db, "tutoriaisSite", "bad-mime"), uploadedSiteTutorial({ contentType: "video/webm" })));
+    await assertFails(setDoc(doc(db, "tutoriaisSite", "mixed-source"), uploadedSiteTutorial({
+      youtubeId: "dQw4w9WgXcQ",
+      youtubeUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    })));
+    await assertFails(setDoc(doc(db, "tutoriaisSite", "unknown-source"), uploadedSiteTutorial({ source: "drive" })));
+
+    await assertSucceeds(setDoc(doc(db, "tutoriaisSite", "safe-upload"), uploadedSiteTutorial()));
+    await assertFails(updateDoc(doc(db, "tutoriaisSite", "safe-upload"), {
+      contentType: "text/html",
       updatedAt: serverTimestamp()
     }));
   });

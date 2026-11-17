@@ -484,25 +484,56 @@ service cloud.firestore {
         ));
     }
 
-    function validSiteTutorial(data) {
-      return data.keys().hasOnly([
-          'title', 'normalizedTitle', 'youtubeId', 'youtubeUrl', 'order',
-          'createdAt', 'updatedAt'
-        ])
-        && data.keys().hasAll([
-          'title', 'normalizedTitle', 'youtubeId', 'youtubeUrl', 'order',
-          'createdAt', 'updatedAt'
-        ])
-        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
-        && data.normalizedTitle is string
-        && data.normalizedTitle.size() >= 1 && data.normalizedTitle.size() <= 160
+    function validYoutubeTutorialSource(data) {
+      return data.get('source', 'youtube') == 'youtube'
+        && data.keys().hasAll(['youtubeId', 'youtubeUrl'])
         && data.youtubeId is string
         && data.youtubeId.matches('^[A-Za-z0-9_-]{11}$')
         && data.youtubeUrl is string
         && data.youtubeUrl == 'https://www.youtube.com/watch?v=' + data.youtubeId
+        && (!('storagePath' in data) || (data.storagePath is string && data.storagePath == ''))
+        && (!('downloadUrl' in data) || (data.downloadUrl is string && data.downloadUrl == ''))
+        && (!('fileName' in data) || (data.fileName is string && data.fileName == ''))
+        && (!('fileSize' in data) || (data.fileSize is int && data.fileSize == 0))
+        && (!('contentType' in data) || (data.contentType is string && data.contentType == ''));
+    }
+
+    function validUploadTutorialSource(data) {
+      return data.get('source', '') == 'upload'
+        && data.keys().hasAll([
+          'storagePath', 'downloadUrl', 'fileName', 'fileSize', 'contentType'
+        ])
+        && (!('youtubeId' in data) || (data.youtubeId is string && data.youtubeId == ''))
+        && (!('youtubeUrl' in data) || (data.youtubeUrl is string && data.youtubeUrl == ''))
+        && data.storagePath is string && data.storagePath.size() <= 500
+        && data.storagePath.matches(
+          '^tutorial-videos/[A-Za-z0-9_-]{1,128}/[A-Za-z0-9][A-Za-z0-9._-]{0,195}[.]mp4$'
+        )
+        && data.downloadUrl is string && data.downloadUrl.size() <= 2000
+        && data.downloadUrl.matches('^https://firebasestorage[.]googleapis[.]com/.*$')
+        && data.fileName is string && data.fileName.size() <= 200
+        && data.fileName.matches('^[A-Za-z0-9][A-Za-z0-9._-]{0,195}[.]mp4$')
+        && data.fileSize is int && data.fileSize >= 1 && data.fileSize <= 524288000
+        && data.contentType == 'video/mp4';
+    }
+
+    function validSiteTutorial(data) {
+      return data.keys().hasOnly([
+          'title', 'normalizedTitle', 'source', 'youtubeId', 'youtubeUrl',
+          'storagePath', 'downloadUrl', 'fileName', 'fileSize', 'contentType',
+          'order', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'title', 'normalizedTitle', 'order', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.normalizedTitle is string
+        && data.normalizedTitle.size() >= 1 && data.normalizedTitle.size() <= 160
+        && (!('source' in data) || data.source in ['youtube', 'upload'])
         && data.order is int && data.order >= 1 && data.order <= 9999
         && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
+        && data.updatedAt is timestamp
+        && (validYoutubeTutorialSource(data) || validUploadTutorialSource(data));
     }
 
     function canCreateNotificationFields() {

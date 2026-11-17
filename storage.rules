@@ -9,6 +9,55 @@ service firebase.storage {
         && request.auth.token.email == 'lindolfoandrew0@gmail.com';
     }
 
+    function verifiedEmail() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function secondaryAdminPath() {
+      return /databases/(default)/documents/admins/$("email_" + request.auth.token.email);
+    }
+
+    function memberPath() {
+      return /databases/(default)/documents/integrantes/$("email_" + request.auth.token.email);
+    }
+
+    function isBoundPrimaryAdmin() {
+      return verifiedEmail()
+        && firestore.exists(/databases/(default)/documents/admins/master)
+        && firestore.get(/databases/(default)/documents/admins/master).data.active == true
+        && firestore.get(/databases/(default)/documents/admins/master).data.uid == request.auth.uid
+        && firestore.get(/databases/(default)/documents/admins/master).data.email == request.auth.token.email;
+    }
+
+    function isBoundSecondaryAdmin() {
+      return verifiedEmail()
+        && firestore.exists(secondaryAdminPath())
+        && firestore.get(secondaryAdminPath()).data.active == true
+        && firestore.get(secondaryAdminPath()).data.uid == request.auth.uid
+        && firestore.get(secondaryAdminPath()).data.email == request.auth.token.email;
+    }
+
+    function isTutorialAdmin() {
+      return isBoundPrimaryAdmin() || isBoundSecondaryAdmin();
+    }
+
+    function hasTutorialAdminPermission(permissionName) {
+      return isBoundPrimaryAdmin()
+        || (isBoundSecondaryAdmin()
+          && firestore.get(secondaryAdminPath()).data.permissions.get('tutoriais', {}).get(permissionName, false) == true);
+    }
+
+    function memberCanViewTutorials() {
+      return verifiedEmail()
+        && firestore.exists(memberPath())
+        && firestore.get(memberPath()).data.active == true
+        && firestore.get(memberPath()).data.uid == request.auth.uid
+        && firestore.get(memberPath()).data.email == request.auth.token.email
+        && firestore.get(memberPath()).data.permissions.get('tutoriais', {}).get('view', false) == true;
+    }
+
     // APK público do Ministério Seven. Somente o administrador principal envia
     // arquivos; o público pode baixar um arquivo quando conhece o link exato.
     match /app-releases/{fileName} {
@@ -23,6 +72,21 @@ service firebase.storage {
         && request.resource.metadata.version is string
         && request.resource.metadata.version.size() <= 40;
       allow delete: if isPrimaryAdmin();
+    }
+
+    match /tutorial-videos/{ownerUid}/{fileName} {
+      allow get: if isTutorialAdmin() || memberCanViewTutorials();
+      allow list: if false;
+      allow create, update: if request.auth != null
+        && ownerUid == request.auth.uid
+        && (hasTutorialAdminPermission('create') || hasTutorialAdminPermission('edit'))
+        && fileName.matches('^[0-9]{10,16}-[A-Za-z0-9][A-Za-z0-9._-]{0,195}[.]mp4$')
+        && request.resource.size > 0
+        && request.resource.size <= 500 * 1024 * 1024
+        && request.resource.contentType == 'video/mp4'
+        && request.resource.metadata.app == 'ministerio-seven'
+        && request.resource.metadata.module == 'tutoriais';
+      allow delete: if hasTutorialAdminPermission('edit') || hasTutorialAdminPermission('delete');
     }
 
     // Cada usuário autenticado pode manter somente a própria foto de perfil.

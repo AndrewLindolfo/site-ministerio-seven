@@ -8,6 +8,10 @@ export const SITE_CONFIG = {
   instagramHandle: "@ministeriosev7en",
   contatoEmail: "ministeriosev7enlouvor@gmail.com",
   defaultTheme: "dark",
+  gallery: {
+    // servidor próprio da galeria (VM 201 no Proxmox, via Cloudflare Tunnel)
+    apiBase: "https://galeria-api.ministerioseven.site"
+  },
   collections: {
     admins: "admins",
     musicas: "musicas",

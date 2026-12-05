@@ -53,3 +53,38 @@
     height:210px;
   }
 }
+
+/* ---------- Álbuns Seven ---------- */
+.destaque-box-vazio{
+  height:220px;
+  display:grid;
+  place-items:center;
+  font-size:2.6rem;
+  background:var(--surface-2,#20202a);
+}
+
+.destaque-box-info{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:-8px;
+  padding:0 14px 14px;
+  font-size:.88rem;
+  color:var(--muted,#8f93a3);
+}
+
+.selo-integrantes{
+  font-style:normal;
+  font-weight:600;
+  font-size:.78rem;
+  padding:2px 8px;
+  border-radius:999px;
+  background:var(--primary-soft,rgba(249,1,1,.12));
+  color:var(--primary,#f90101);
+}
+
+@media (max-width: 700px){
+  .destaque-box-vazio{ height:210px; }
+}

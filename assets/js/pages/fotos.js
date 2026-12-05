@@ -1,4 +1,8 @@
 import { listAlbuns } from "../services/albuns-service.js";
+import { galeria, observarLogin, urlGaleria } from "../services/galeria-service.js";
+
+let googleAlbuns = null;
+let carregando = 0;
 
 function setMessage(grid, message) {
   grid.replaceChildren();
@@ -7,41 +11,89 @@ function setMessage(grid, message) {
   grid.appendChild(text);
 }
 
-function renderAlbuns(grid, items = []) {
+function card({ href, externo, capa, titulo, selo, detalhe }) {
+  const link = document.createElement("a");
+  link.className = "destaque-box";
+  link.href = href;
+  if (externo) {
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+  }
+  if (capa) {
+    const image = document.createElement("img");
+    image.src = capa;
+    image.alt = "";
+    image.loading = "lazy";
+    image.decoding = "async";
+    link.appendChild(image);
+  } else {
+    const vazio = document.createElement("div");
+    vazio.className = "destaque-box-vazio";
+    vazio.textContent = "📷";
+    link.appendChild(vazio);
+  }
+  const title = document.createElement("strong");
+  title.textContent = titulo;
+  link.appendChild(title);
+  if (detalhe || selo) {
+    const info = document.createElement("span");
+    info.className = "destaque-box-info";
+    if (selo) {
+      const s = document.createElement("em");
+      s.className = "selo-integrantes";
+      s.textContent = selo;
+      info.append(s);
+    }
+    if (detalhe) info.append(detalhe);
+    link.appendChild(info);
+  }
+  return link;
+}
+
+function renderAlbuns(grid, seven = [], google = []) {
   grid.replaceChildren();
-  if (!items.length) {
+  if (!seven.length && !google.length) {
     setMessage(grid, "Nenhum álbum disponível.");
     return;
   }
-  for (const item of items) {
-    const link = document.createElement("a");
-    link.className = "destaque-box";
-    link.href = item.albumUrl;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    if (item.coverUrl) {
-      const image = document.createElement("img");
-      image.src = item.coverUrl;
-      image.alt = "";
-      image.loading = "lazy";
-      image.decoding = "async";
-      link.appendChild(image);
-    }
-    const title = document.createElement("strong");
-    title.textContent = item.title;
-    link.appendChild(title);
-    grid.appendChild(link);
+  for (const a of seven) {
+    const partes = [];
+    if (a.fotos) partes.push(`${a.fotos} foto${a.fotos > 1 ? "s" : ""}`);
+    if (a.videos) partes.push(`${a.videos} vídeo${a.videos > 1 ? "s" : ""}`);
+    grid.appendChild(card({
+      href: `album.html?id=${encodeURIComponent(a.id)}`,
+      capa: a.capaUrl ? urlGaleria(a.capaUrl) : "",
+      titulo: a.titulo,
+      selo: a.visivelPublico ? "" : "Só integrantes",
+      detalhe: partes.join(" · ")
+    }));
+  }
+  for (const item of google) {
+    grid.appendChild(card({ href: item.albumUrl, externo: true, capa: item.coverUrl, titulo: item.title }));
   }
 }
 
-document.addEventListener("DOMContentLoaded", async () => {
+async function carregar(grid) {
+  const minha = ++carregando;
+  const [sevenRes, googleRes] = await Promise.allSettled([
+    galeria.listarAlbuns(),
+    googleAlbuns ? Promise.resolve(googleAlbuns) : listAlbuns(true)
+  ]);
+  if (minha !== carregando) return; // chegou um login/logout no meio
+  if (googleRes.status === "fulfilled") googleAlbuns = googleRes.value;
+  else console.error("Não foi possível carregar os álbuns do Google Fotos.", googleRes.reason);
+  if (sevenRes.status === "rejected") console.error("Não foi possível carregar os Álbuns Seven.", sevenRes.reason);
+  if (sevenRes.status === "rejected" && googleRes.status === "rejected") {
+    setMessage(grid, "Não foi possível carregar os álbuns.");
+    return;
+  }
+  renderAlbuns(grid, sevenRes.value || [], googleAlbuns || []);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
   const grid = document.getElementById("albuns-grid");
   if (!grid) return;
   setMessage(grid, "Carregando álbuns...");
-  try {
-    renderAlbuns(grid, await listAlbuns(true));
-  } catch (error) {
-    console.error("Não foi possível carregar os álbuns.", error);
-    setMessage(grid, "Não foi possível carregar os álbuns.");
-  }
+  // recarrega quando a pessoa entra ou sai: integrantes veem também os álbuns ocultos
+  observarLogin(() => carregar(grid));
 });

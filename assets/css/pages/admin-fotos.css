@@ -74,3 +74,36 @@
 body.modal-open{
   overflow: hidden;
 }
+
+/* ---------- Álbuns Seven ---------- */
+.admin-fotos-group{ display: grid; gap: 12px; margin-bottom: 28px; }
+.admin-fotos-group > h2{ font-size: 1.2rem; margin: 8px 0 0; }
+
+.album-type-options{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.album-type-option{
+  display: grid; gap: 8px; text-align: left; padding: 18px;
+  border: 1px solid var(--border); border-radius: 18px;
+  background: var(--surface-2, #20202a); color: inherit; cursor: pointer;
+  transition: border-color .15s ease, transform .15s ease;
+}
+.album-type-option:hover, .album-type-option:focus-visible{ border-color: var(--primary); transform: translateY(-2px); }
+.album-type-option strong{ font-size: 1.1rem; }
+.album-type-option span{ opacity: .8; line-height: 1.4; }
+
+.seven-check{ display: flex !important; align-items: center; gap: 10px; }
+.seven-check input{ width: auto !important; }
+
+.seven-admin-card{ display: grid; grid-template-columns: 96px 1fr auto; gap: 14px; align-items: center; }
+.seven-admin-cover{ width: 96px; height: 72px; object-fit: cover; border-radius: 12px; background: var(--surface-2, #20202a); }
+.seven-admin-cover-empty{ display: grid; place-items: center; font-size: 1.6rem; }
+.seven-admin-details p{ margin: 4px 0 0; opacity: .85; }
+.seven-admin-meta{ font-size: .9rem; opacity: .7 !important; }
+.seven-switch{ display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.seven-switch input{ width: 20px; height: 20px; accent-color: var(--primary); }
+
+@media (max-width: 760px){
+  .album-type-options{ grid-template-columns: 1fr; }
+  .seven-admin-card{ grid-template-columns: 72px 1fr; }
+  .seven-admin-cover{ width: 72px; height: 56px; }
+  .seven-admin-card .admin-list-actions{ grid-column: 1 / -1; flex-wrap: wrap; }
+}

@@ -4,11 +4,15 @@ import { hasPermission } from "../services/admin-permissions-service.js";
 import { listAlbuns, saveAlbum, removeAlbum } from "../services/albuns-service.js";
 import { isGoogleDriveFileUrl, isGooglePhotosShortUrl } from "../utils/google-drive-links.js";
 import { recordAdminActivity } from "../services/admin-activity-service.js";
+import { galeria, urlGaleria } from "../services/galeria-service.js";
 
 const $ = (selector) => document.querySelector(selector);
 let currentAdmin = null;
 let currentEditing = null;
 let allAlbums = [];
+let sevenAlbums = [];
+let sevenError = "";
+let sevenEditing = null;
 let hasInitialized = false;
 
 function setStatus(message = "", isError = false) {
@@ -21,6 +25,24 @@ function setStatus(message = "", isError = false) {
 function can(action) {
   return hasPermission(currentAdmin, "fotos", action);
 }
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key === "class") node.className = value;
+    else if (key === "text") node.textContent = value;
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else if (value !== undefined && value !== null && value !== false) node.setAttribute(key, value === true ? "" : value);
+  }
+  node.append(...children.filter(Boolean));
+  return node;
+}
+
+function albumPageUrl(id) {
+  return `../album.html?id=${encodeURIComponent(id)}`;
+}
+
+// ---------------------------------------------------------------- Google Fotos (fluxo original)
 
 function getCoverWarning(coverUrl = "") {
   if (isGooglePhotosShortUrl(coverUrl)) return "Link curto do Google Fotos normalmente não é imagem direta. Prefira um arquivo no Google Drive ou uma URL direta de imagem.";
@@ -37,6 +59,16 @@ function renderWarning(root, coverUrl = "") {
   message.className = "admin-form-warning";
   message.textContent = warning;
   root.append(message);
+}
+
+function openModal(id) {
+  $(id)?.classList.remove("hidden");
+  document.body.classList.add("modal-open");
+}
+
+function closeModal(id) {
+  $(id)?.classList.add("hidden");
+  if (!document.querySelector(".admin-modal:not(.hidden)")) document.body.classList.remove("modal-open");
 }
 
 function ensureAlbumModal() {
@@ -78,16 +110,14 @@ function openAlbumModal(item = null) {
   $("#album-title").value = item?.title || "";
   $("#album-url").value = item?.albumUrl || "";
   $("#album-cover-url").value = item?.coverUrl || "";
-  $("#album-modal-title").textContent = item?.id ? "Editar álbum" : "Novo álbum";
+  $("#album-modal-title").textContent = item?.id ? "Editar álbum do Google Fotos" : "Novo álbum do Google Fotos";
   renderWarning($("#album-cover-warning-wrap"), item?.coverUrl || "");
-  $("#album-modal").classList.remove("hidden");
-  document.body.classList.add("modal-open");
+  openModal("#album-modal");
   $("#album-title")?.focus();
 }
 
 function closeAlbumModal() {
-  $("#album-modal")?.classList.add("hidden");
-  document.body.classList.remove("modal-open");
+  closeModal("#album-modal");
   currentEditing = null;
 }
 
@@ -169,26 +199,189 @@ function buildAlbumCard(item) {
   return card;
 }
 
+// ---------------------------------------------------------------- escolha do tipo
+
+function ensureTypeModal() {
+  if ($("#album-type-modal")) return;
+  const fechar = () => closeModal("#album-type-modal");
+  const opcao = (titulo, texto, acao) => el("button", { type: "button", class: "album-type-option", onclick: () => { fechar(); acao(); } },
+    el("strong", { text: titulo }), el("span", { text: texto }));
+  const modal = el("div", { id: "album-type-modal", class: "admin-modal hidden" },
+    el("div", { class: "admin-modal-overlay", onclick: fechar }),
+    el("div", { class: "admin-modal-panel", role: "dialog", "aria-modal": "true", "aria-labelledby": "album-type-title" },
+      el("div", { class: "admin-modal-header" },
+        el("h2", { id: "album-type-title", text: "Que tipo de álbum?" }),
+        el("button", { type: "button", class: "admin-modal-close", "aria-label": "Fechar", onclick: fechar, text: "✕" })),
+      el("div", { class: "album-type-options" },
+        opcao("📁 Álbum Seven", "Fotos e vídeos guardados no servidor do Ministério. Os integrantes enviam pelo site, do computador ou do celular.", () => openSevenModal()),
+        opcao("🔗 Google Fotos", "Só um link para um álbum que já está no Google Fotos, como antes.", () => openAlbumModal()))));
+  document.body.append(modal);
+}
+
+// ---------------------------------------------------------------- Álbum Seven
+
+function ensureSevenModal() {
+  if ($("#seven-modal")) return;
+  const fechar = () => closeModal("#seven-modal");
+  const form = el("form", { id: "seven-form", class: "admin-modal-form", onsubmit: onSubmitSeven },
+    el("label", {}, el("span", { text: "Nome do álbum" }), el("input", { type: "text", id: "seven-title", maxlength: "200", required: true })),
+    el("label", {}, el("span", { text: "Descrição (opcional)" }), el("textarea", { id: "seven-description", maxlength: "1000", rows: "3" })),
+    el("label", { class: "seven-check" }, el("input", { type: "checkbox", id: "seven-public" }),
+      el("span", { text: "Visível ao público (desmarcado: só integrantes veem)" })),
+    el("div", { class: "admin-modal-actions" },
+      el("button", { type: "button", class: "button-outline", onclick: fechar, text: "Cancelar" }),
+      el("button", { type: "submit", class: "button-primary", id: "seven-save", text: "Salvar" })));
+  const modal = el("div", { id: "seven-modal", class: "admin-modal hidden" },
+    el("div", { class: "admin-modal-overlay", onclick: fechar }),
+    el("div", { class: "admin-modal-panel", role: "dialog", "aria-modal": "true", "aria-labelledby": "seven-modal-title" },
+      el("div", { class: "admin-modal-header" },
+        el("h2", { id: "seven-modal-title", text: "Novo Álbum Seven" }),
+        el("button", { type: "button", class: "admin-modal-close", "aria-label": "Fechar", onclick: fechar, text: "✕" })),
+      form));
+  document.body.append(modal);
+}
+
+function openSevenModal(item = null) {
+  if (!can(item ? "edit" : "create")) return setStatus("Você não tem permissão para esta ação.", true);
+  ensureSevenModal();
+  sevenEditing = item;
+  $("#seven-modal-title").textContent = item ? "Editar Álbum Seven" : "Novo Álbum Seven";
+  $("#seven-title").value = item?.titulo || "";
+  $("#seven-description").value = item?.descricao || "";
+  $("#seven-public").checked = item ? item.visivelPublico : false;
+  openModal("#seven-modal");
+  $("#seven-title").focus();
+}
+
+async function onSubmitSeven(event) {
+  event.preventDefault();
+  const dados = {
+    titulo: $("#seven-title").value.trim(),
+    descricao: $("#seven-description").value.trim(),
+    visivelPublico: $("#seven-public").checked
+  };
+  const botao = $("#seven-save");
+  botao.disabled = true;
+  try {
+    setStatus("Salvando álbum…");
+    const album = sevenEditing ? await galeria.atualizarAlbum(sevenEditing.id, dados) : await galeria.criarAlbum(dados);
+    await recordAdminActivity({ action: sevenEditing ? "update" : "create", module: "fotos", itemId: album.id, itemName: `Álbum Seven: ${album.titulo}` }).catch(() => {});
+    closeModal("#seven-modal");
+    await loadSevenAlbums();
+    renderList();
+    setStatus(sevenEditing ? "Álbum atualizado." : "Álbum criado. Os integrantes já podem enviar fotos e vídeos nele.");
+    sevenEditing = null;
+  } catch (error) {
+    setStatus(error.message, true);
+  } finally {
+    botao.disabled = false;
+  }
+}
+
+function buildSevenCard(album) {
+  const capa = album.capaUrl
+    ? el("img", { src: urlGaleria(album.capaUrl), alt: "", loading: "lazy", class: "seven-admin-cover" })
+    : el("div", { class: "seven-admin-cover seven-admin-cover-empty", text: "📷" });
+  const contagem = `${album.fotos} foto(s) · ${album.videos} vídeo(s)`;
+  const details = el("div", { class: "seven-admin-details" },
+    el("strong", { text: album.titulo }),
+    album.descricao ? el("p", { text: album.descricao }) : null,
+    el("p", { class: "seven-admin-meta", text: contagem }));
+
+  const chave = el("input", { type: "checkbox", role: "switch", "aria-label": `Visível ao público: ${album.titulo}` });
+  chave.checked = album.visivelPublico;
+  chave.disabled = !can("edit");
+  const rotulo = el("span", { text: album.visivelPublico ? "Sim" : "Não" });
+  chave.addEventListener("change", async () => {
+    chave.disabled = true;
+    try {
+      const atualizado = await galeria.atualizarAlbum(album.id, { visivelPublico: chave.checked });
+      Object.assign(album, atualizado);
+      rotulo.textContent = atualizado.visivelPublico ? "Sim" : "Não";
+      await recordAdminActivity({ action: "update", module: "fotos", itemId: album.id, itemName: `Álbum Seven: ${album.titulo} (público: ${rotulo.textContent})` }).catch(() => {});
+      setStatus(atualizado.visivelPublico ? `“${album.titulo}” agora aparece para todos.` : `“${album.titulo}” agora aparece só para integrantes.`);
+    } catch (error) {
+      chave.checked = !chave.checked;
+      setStatus(error.message, true);
+    } finally {
+      chave.disabled = !can("edit");
+    }
+  });
+  const visibilidade = el("label", { class: "seven-switch" }, el("span", { text: "Visível ao público:" }), chave, rotulo);
+
+  const actions = el("div", { class: "admin-list-actions" },
+    visibilidade,
+    el("a", { class: "button-outline", href: albumPageUrl(album.id), target: "_blank", rel: "noopener", text: "Abrir" }),
+    can("edit") ? el("button", { type: "button", class: "button-outline", text: "Editar", onclick: () => openSevenModal(album) }) : null,
+    can("delete") ? el("button", {
+      type: "button", class: "button-danger", text: "Excluir",
+      onclick: async (event) => {
+        const total = album.fotos + album.videos;
+        if (!confirm(`Excluir o álbum “${album.titulo}”${total ? ` e as ${total} foto(s)/vídeo(s) dele` : ""}? Isso não pode ser desfeito.`)) return;
+        event.target.disabled = true;
+        try {
+          await galeria.excluirAlbum(album.id);
+          await recordAdminActivity({ action: "delete", module: "fotos", itemId: album.id, itemName: `Álbum Seven: ${album.titulo}` }).catch(() => {});
+          sevenAlbums = sevenAlbums.filter((a) => a.id !== album.id);
+          renderList();
+          setStatus("Álbum excluído.");
+        } catch (error) {
+          setStatus(error.message, true);
+          event.target.disabled = false;
+        }
+      }
+    }) : null);
+  return el("div", { class: "admin-list-card seven-admin-card" }, capa, details, actions);
+}
+
+// ---------------------------------------------------------------- lista
+
 function renderList() {
   const box = $("#admin-fotos-list");
   if (!box || !currentAdmin) return;
-  box.replaceChildren(...allAlbums.map(buildAlbumCard));
-  if (!allAlbums.length) {
-    const empty = document.createElement("p");
-    empty.textContent = "Nenhum álbum cadastrado.";
-    box.append(empty);
+  const sevenSection = el("section", { class: "admin-fotos-group" }, el("h2", { text: "Álbuns Seven" }));
+  if (sevenError) sevenSection.append(el("p", { class: "admin-status error", text: sevenError }));
+  else if (!sevenAlbums.length) sevenSection.append(el("p", { text: "Nenhum Álbum Seven ainda. Clique em “Novo álbum” e escolha “Álbum Seven”." }));
+  else sevenSection.append(...sevenAlbums.map(buildSevenCard));
+
+  const googleSection = el("section", { class: "admin-fotos-group" }, el("h2", { text: "Álbuns do Google Fotos" }));
+  if (!allAlbums.length) googleSection.append(el("p", { text: "Nenhum álbum do Google Fotos cadastrado." }));
+  else googleSection.append(...allAlbums.map(buildAlbumCard));
+
+  box.replaceChildren(sevenSection, googleSection);
+  setStatus(`${sevenAlbums.length} Álbum(ns) Seven e ${allAlbums.length} do Google Fotos.`);
+}
+
+async function loadSevenAlbums() {
+  try {
+    sevenAlbums = await galeria.listarAlbuns();
+    sevenError = "";
+  } catch (error) {
+    console.error("Erro ao carregar Álbuns Seven:", error);
+    sevenAlbums = [];
+    sevenError = `Não foi possível carregar os Álbuns Seven: ${error.message}`;
   }
-  setStatus(`${allAlbums.length} álbum(ns) cadastrado(s).`);
 }
 
 async function loadAlbums() {
-  allAlbums = await listAlbuns(false);
+  const [google] = await Promise.all([listAlbuns(false), loadSevenAlbums()]);
+  allAlbums = google;
   renderList();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   ensureAlbumModal();
-  $("#new-album-button")?.addEventListener("click", () => openAlbumModal());
+  ensureTypeModal();
+  ensureSevenModal();
+  $("#new-album-button")?.addEventListener("click", () => {
+    if (!can("create")) return setStatus("Você não tem permissão para esta ação.", true);
+    openModal("#album-type-modal");
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    ["#album-type-modal", "#seven-modal"].forEach(closeModal);
+    closeAlbumModal();
+  });
 });
 
 watchAuth(async (user) => {

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-DKM3MTBKQ6"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-DKM3MTBKQ6');
+  </script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Álbum | Ministério Seven</title>
+  <meta name="description" content="Fotos e vídeos do Ministério Seven." />
+  <meta property="og:title" content="Álbum | Ministério Seven" />
+  <meta property="og:description" content="Fotos e vídeos do Ministério Seven." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://ministerioseven.site/album.html" />
+  <meta property="og:image" content="https://ministerioseven.site/assets/img/logo/logo_dark.png" />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="assets/img/favicon/favicon.ico" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="assets/css/main.css" />
+  <link rel="stylesheet" href="assets/css/theme.css" />
+  <link rel="stylesheet" href="assets/css/layout.css" />
+  <link rel="stylesheet" href="assets/css/animations.css" />
+  <link rel="stylesheet" href="assets/css/responsive.css" />
+  <link rel="stylesheet" href="assets/css/pages/album.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="./index.html" class="brand-link" aria-label="Início">
+      <img id="header-v7-logo" src="assets/img/v7/icon_120.png" alt="V7" class="brand-v7" />
+    </a>
+    <nav class="main-nav" aria-label="Menu principal">
+      <a href="./musicas.html">Músicas</a>
+      <a href="./cifras.html">Cifras</a>
+      <a href="./agenda.html">Agenda</a>
+      <a href="./fotos.html">Álbuns</a>
+      <a href="./downloads.html">Downloads</a>
+      <a href="./ferramentas.html">Ferramentas</a>
+      <a href="./contato.html">Contato</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" id="search-toggle" aria-label="Buscar">🔍</button>
+      <button type="button" id="theme-toggle" aria-label="Alternar tema">🌙</button>
+      <button type="button" id="mobile-menu-toggle" aria-label="Abrir menu">☰</button>
+    </div>
+  </div>
+</header>
+
+<div id="mobile-menu" class="mobile-menu" aria-hidden="true">
+  <div class="mobile-menu-overlay" id="mobile-menu-overlay"></div>
+  <nav class="mobile-menu-panel" aria-label="Menu mobile">
+    <button type="button" id="mobile-menu-close" aria-label="Fechar menu">✕</button>
+    <a href="./musicas.html" class="mobile-nav-link">Músicas</a>
+    <a href="./cifras.html" class="mobile-nav-link">Cifras</a>
+    <a href="./agenda.html" class="mobile-nav-link">Agenda</a>
+    <a href="./fotos.html" class="mobile-nav-link">Álbuns</a>
+    <a href="./downloads.html" class="mobile-nav-link">Downloads</a>
+    <a href="./ferramentas.html" class="mobile-nav-link">Ferramentas</a>
+    <a href="./contato.html" class="mobile-nav-link">Contato</a>
+  </nav>
+</div>
+
+<div id="search-modal" class="search-modal hidden" aria-hidden="true">
+  <div class="search-modal-overlay" id="search-modal-overlay"></div>
+  <div class="search-modal-panel">
+    <button type="button" id="search-modal-close" aria-label="Fechar busca">✕</button>
+    <input type="search" id="search-input" placeholder="Buscar no site..." />
+    <div id="search-results"></div>
+  </div>
+</div>
+
+<main class="simple-page album-page">
+  <section class="container">
+    <a href="./fotos.html" class="album-voltar">← Todos os álbuns</a>
+    <div class="album-cabecalho">
+      <div>
+        <h1 id="album-titulo">Álbum</h1>
+        <p id="album-descricao" class="album-descricao"></p>
+        <p id="album-resumo" class="album-resumo"></p>
+      </div>
+      <div class="album-acoes">
+        <button type="button" id="album-enviar" class="button-primary hidden">⬆ Enviar fotos e vídeos</button>
+        <input type="file" id="album-arquivos" class="hidden" multiple accept="image/*,video/*,.heic,.heif,.mov,.mp4,.m4v" />
+      </div>
+    </div>
+
+    <section id="envios" class="envios hidden" aria-label="Envios em andamento">
+      <div class="envios-topo">
+        <strong id="envios-titulo">Enviando…</strong>
+        <button type="button" id="envios-limpar" class="button-outline hidden">Limpar concluídos</button>
+      </div>
+      <p class="envios-dica">Pode continuar usando o site. Se a internet cair, o envio continua de onde parou quando voltar. Não feche esta página até terminar.</p>
+      <ul id="envios-lista"></ul>
+    </section>
+
+    <p id="album-status" class="album-status" role="status" aria-live="polite">Carregando…</p>
+    <div id="album-grade" class="album-grade"></div>
+    <div class="album-mais"><button type="button" id="album-mais" class="button-outline hidden">Carregar mais</button></div>
+  </section>
+</main>
+
+<div id="visualizador" class="visualizador hidden" role="dialog" aria-modal="true" aria-label="Visualizar foto ou vídeo">
+  <div class="visualizador-topo">
+    <span id="visualizador-nome" class="visualizador-nome"></span>
+    <div class="visualizador-botoes">
+      <a id="visualizador-baixar" class="visualizador-btn" href="#" download>⬇ Baixar</a>
+      <button type="button" id="visualizador-capa" class="visualizador-btn hidden">Usar como capa</button>
+      <button type="button" id="visualizador-excluir" class="visualizador-btn perigo hidden">Excluir</button>
+      <button type="button" id="visualizador-fechar" class="visualizador-btn" aria-label="Fechar">✕</button>
+    </div>
+  </div>
+  <button type="button" id="visualizador-anterior" class="visualizador-seta esquerda" aria-label="Anterior">‹</button>
+  <div id="visualizador-palco" class="visualizador-palco"></div>
+  <button type="button" id="visualizador-proxima" class="visualizador-seta direita" aria-label="Próxima">›</button>
+</div>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <img id="footer-logo" src="assets/img/logo/logo_light.png" alt="Ministério Seven" class="footer-logo" />
+    <p>Ministério Seven</p>
+    <a href="https://www.instagram.com/ministeriosev7en/" target="_blank" rel="noopener noreferrer">Instagram</a>
+    <small>© <span id="footer-year"></span> Ministério Seven — Todos os direitos reservados</small>
+  </div>
+</footer>
+
+<div id="global-loading" class="global-loading hidden" aria-hidden="true">
+  <div class="spinner"></div>
+</div>
+
+<script type="module" src="assets/js/app.js"></script>
+<script src="assets/vendor/tus-js-client/tus.min.js"></script>
+<script type="module" src="assets/js/pages/album.js"></script>
+</body>
+</html>

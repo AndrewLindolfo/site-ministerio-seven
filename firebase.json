@@ -31,7 +31,9 @@
       ".github/**",
       ".vscode/**",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "tmp/**",
+      "infra/**"
     ],
     "cleanUrls": true,
     "trailingSlash": false,
@@ -156,7 +158,9 @@
         ".github/**",
         ".vscode/**",
         "**/.*",
-        "**/node_modules/**"
+        "**/node_modules/**",
+        "tmp/**",
+        "infra/**"
       ],
       "cleanUrls": true,
       "trailingSlash": false,

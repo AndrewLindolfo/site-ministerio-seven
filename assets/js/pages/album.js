@@ -58,11 +58,17 @@ async function carregarTudo() {
     $("#album-enviar").classList.add("hidden");
     if (erro.status === 404) {
       const logado = Boolean(await tokenAtual().catch(() => null));
-      status(logado
-        ? "Álbum não encontrado. Ele pode ter sido excluído ou estar disponível só para integrantes."
-        : "Álbum não encontrado. Se você é integrante, entre com sua conta para ver os álbuns só para integrantes.", true);
-      if (!logado) {
-        $("#album-status").append(" ", el("button", { type: "button", class: "button-outline", text: "Entrar", onclick: () => document.dispatchEvent(new CustomEvent("seven:public-auth-request")) }));
+      if (logado) status("Álbum não encontrado. Ele pode ter sido excluído ou estar disponível só para integrantes.", true);
+      else {
+        // link compartilhado de um álbum oculto (ou que não existe mais): explica e oferece o login
+        const entrar = el("button", { type: "button", class: "button-primary", onclick: () => document.dispatchEvent(new CustomEvent("seven:public-auth-request")) });
+        comIcone(entrar, "lock", "Entrar");
+        $("#album-status").replaceChildren(el("div", { class: "album-restrito" },
+          icone("lock"),
+          el("strong", { text: "Este álbum é só para integrantes" }),
+          el("p", { text: "Ele não está aberto ao público (ou não existe mais). Se você é integrante do Ministério Seven, entre com sua conta para ver as fotos e vídeos." }),
+          entrar));
+        $("#album-status").classList.remove("erro");
       }
     } else status(erro.message, true);
     return;
@@ -74,6 +80,7 @@ async function carregarTudo() {
   comIcone($("#album-data"), "calendar_month", data);
   $("#album-data").classList.toggle("hidden", !data);
   $("#album-enviar").classList.toggle("hidden", !eu.permissoes?.enviar);
+  $("#album-compartilhar").classList.remove("hidden");
   await carregarPagina(minha);
 }
 
@@ -377,7 +384,35 @@ async function excluirSelecionados() {
   else { aviso(`${feitos} excluído(s).`); sairSelecao(); }
 }
 
+// ------------------------------------------------------------------ compartilhar
+
+/** Link público do álbum (sempre o domínio do site, mesmo testando em outro endereço). */
+function linkAlbum() {
+  return `https://ministerioseven.site/album?id=${encodeURIComponent(albumId)}`;
+}
+
+/** Celular: menu de compartilhar do aparelho (WhatsApp etc.). Computador: copia o link. */
+async function compartilhar() {
+  if (!album) return;
+  const url = linkAlbum();
+  const oculto = !album.visivelPublico;
+  const soIntegrantes = "Este álbum só abre para integrantes logados.";
+  const dados = { title: album.titulo, text: `${album.titulo} — fotos e vídeos do Ministério Seven`, url };
+  const celular = matchMedia("(pointer: coarse)").matches;
+  if (celular && navigator.share && (!navigator.canShare || navigator.canShare(dados))) {
+    if (oculto) aviso(soIntegrantes);
+    try { await navigator.share(dados); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    aviso(`Link copiado.${oculto ? ` ${soIntegrantes}` : ""}`);
+  } catch {
+    window.prompt(`Copie o link do álbum:${oculto ? ` (${soIntegrantes})` : ""}`, url);
+  }
+}
+
 function prepararSelecao() {
+  $("#album-compartilhar").addEventListener("click", compartilhar);
   $("#album-selecionar").addEventListener("click", () => (selecionando ? sairSelecao() : entrarSelecao()));
   $("#album-baixar-tudo").addEventListener("click", (e) => baixarZip(null, e.currentTarget));
   $("#selecao-sair").addEventListener("click", sairSelecao);
@@ -657,6 +692,7 @@ function prepararEnvio() {
 function colocarIcones() {
   comIcone($(".album-voltar"), "arrow_back");
   comIcone($("#album-enviar"), "add_photo_alternate");
+  comIcone($("#album-compartilhar"), "share");
   comIcone($("#album-selecionar"), "check_box");
   comIcone($("#album-baixar-tudo"), "folder_zip");
   comIcone($("#selecao-sair"), "close");

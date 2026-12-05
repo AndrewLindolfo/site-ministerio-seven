@@ -13,6 +13,13 @@
 .album-status .button-outline{ margin-left:8px; }
 .hidden{ display:none !important; }
 
+/* aviso de álbum só para integrantes (link aberto sem login) */
+.album-restrito{ display:grid; justify-items:center; gap:10px; max-width:460px; margin:24px auto; padding:24px 20px; text-align:center;
+  border:1px solid var(--border,#222); border-radius:14px; background:var(--surface,#14141a); color:var(--text,#fff); }
+.album-restrito > .icone{ width:40px; height:40px; color:var(--primary,#f90101); }
+.album-restrito strong{ font-size:1.1rem; }
+.album-restrito p{ margin:0; color:var(--muted,#8f93a3); line-height:1.5; }
+
 /* grade */
 /* grade "justificada" (estilo Google Fotos): cada linha com a mesma altura e cada item
    com largura proporcional à foto (--r = largura/altura, vem do JS). */
@@ -191,9 +198,10 @@ body.visualizador-aberto{ overflow:hidden; }
 .selecao-btn.perigo{ border-color:rgba(255,107,107,.6); color:#ff8a8a; }
 
 @media (max-width: 700px){
-  .album-acoes{ display:grid; grid-template-columns:1fr 1fr; width:100%; }
+  .album-acoes{ display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; width:100%; }
   .album-acoes .button-primary{ grid-column:1 / -1; grid-row:1; }
-  .album-acoes .button-outline{ width:100%; min-height:44px; padding:0 10px; font-size:.9rem; }
+  /* Compartilhar / Selecionar / Baixar lado a lado, com o ícone em cima do texto */
+  .album-acoes .button-outline{ width:100%; min-height:58px; padding:6px 4px; font-size:.82rem; flex-direction:column; gap:3px; line-height:1.1; }
   .album-item-marca{ top:2px; left:2px; width:34px; height:34px; }
   .album-item-marca .icone{ width:24px; height:24px; }
   .album-item.marcado .album-item-abrir{ inset:9px; }

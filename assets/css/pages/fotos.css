@@ -98,3 +98,9 @@
 /* data do álbum */
 .destaque-box-data{ display:flex; justify-content:center; align-items:center; gap:5px; margin-top:-10px; padding:0 14px 12px; font-size:.86rem; color:var(--text-soft,#c7c8cf); }
 .destaque-box-data .icone{ width:16px; height:16px; color:var(--primary,#f90101); }
+
+/* título "Álbuns" com o botão "Novo álbum" (só para quem pode criar) */
+.albuns-topo{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.albuns-topo h1{ margin-right:auto; }
+.albuns-topo .button-primary{ display:inline-flex; align-items:center; gap:8px; }
+@media (max-width:600px){ .albuns-topo .button-primary{ width:100%; justify-content:center; } }

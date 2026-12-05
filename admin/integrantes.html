@@ -42,6 +42,17 @@
         <label class="admin-permission-row"><span>Pode visualizar os tutoriais</span><span class="admin-switch"><input type="checkbox" data-member-permission="tutoriais.view" /><span class="admin-switch-slider"></span></span></label>
       </div>
     </section>
+    <section class="admin-permission-card" id="member-galeria">
+      <h3>Galeria de fotos (Álbuns Seven)</h3>
+      <p class="admin-admin-email" id="member-galeria-aviso">Todo integrante ativo pode ver os álbuns e enviar fotos e vídeos. Libere abaixo o que mais ele pode fazer.</p>
+      <div class="admin-permission-items">
+        <label class="admin-permission-row"><span>Pode criar álbuns</span><span class="admin-switch"><input type="checkbox" data-galeria-permission="criar" /><span class="admin-switch-slider"></span></span></label>
+        <label class="admin-permission-row"><span>Pode editar álbuns (nome, descrição e data)</span><span class="admin-switch"><input type="checkbox" data-galeria-permission="editar" /><span class="admin-switch-slider"></span></span></label>
+        <label class="admin-permission-row"><span>Pode excluir álbuns</span><span class="admin-switch"><input type="checkbox" data-galeria-permission="excluir" /><span class="admin-switch-slider"></span></span></label>
+        <label class="admin-permission-row"><span>Pode deixar álbum visível ao público ou oculto</span><span class="admin-switch"><input type="checkbox" data-galeria-permission="publicar" /><span class="admin-switch-slider"></span></span></label>
+        <label class="admin-permission-row"><span>Pode excluir fotos e vídeos</span><span class="admin-switch"><input type="checkbox" data-galeria-permission="excluirMidia" /><span class="admin-switch-slider"></span></span></label>
+      </div>
+    </section>
     <label class="admin-permission-row"><span>Integrante ativo</span><span class="admin-switch"><input type="checkbox" id="member-active" checked /><span class="admin-switch-slider"></span></span></label>
     <div class="admin-form-actions"><button type="submit" class="button-primary">Salvar integrante</button><button type="button" id="member-reset" class="button-outline">Limpar</button></div>
   </form>

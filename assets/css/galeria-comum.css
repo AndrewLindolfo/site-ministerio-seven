@@ -1,0 +1,35 @@
+/* Peças da galeria usadas em mais de uma página (Álbuns, página do álbum e ADM > Fotos). */
+
+/* chave deslizante (substitui a caixinha de marcar): <input type="checkbox" role="switch" class="chave"> */
+input.chave{
+  appearance:none; -webkit-appearance:none; flex-shrink:0; position:relative; width:46px !important; height:26px !important; min-height:0 !important; padding:0 !important; margin:0;
+  border-radius:999px; background:rgba(255,255,255,.14); border:1px solid var(--border,#333); cursor:pointer; transition:background .2s ease;
+}
+input.chave::before{
+  content:""; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.4); transition:transform .2s ease;
+}
+input.chave:checked{ background:rgba(16,185,129,.75); border-color:rgba(16,185,129,.9); }
+input.chave:checked::before{ transform:translateX(20px); }
+input.chave:focus-visible{ outline:2px solid var(--primary,#f90101); outline-offset:2px; }
+input.chave:disabled{ opacity:.5; cursor:default; }
+.chave-linha{ display:flex; align-items:center; gap:12px; cursor:pointer; }
+
+/* janela de criar/editar álbum (páginas públicas) */
+.galeria-dialogo{
+  width:min(520px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); padding:0; border:1px solid var(--border,#333); border-radius:16px;
+  background:var(--surface,#14141a); color:var(--text,#fff); box-shadow:0 20px 60px rgba(0,0,0,.6);
+}
+.galeria-dialogo::backdrop{ background:rgba(0,0,0,.65); }
+.galeria-dialogo form{ display:grid; gap:14px; padding:20px; }
+.galeria-dialogo-topo{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.galeria-dialogo-topo h2{ margin:0; font-size:1.25rem; }
+.galeria-dialogo label.campo{ display:grid; gap:6px; font-weight:600; }
+.galeria-dialogo input[type="text"], .galeria-dialogo input[type="date"], .galeria-dialogo textarea{
+  width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border,#333); background:var(--surface-2,#20202a); color:inherit; font:inherit;
+}
+.galeria-dialogo .dica{ margin:-6px 0 0; color:var(--muted,#8f93a3); font-size:.85rem; font-weight:400; }
+.galeria-dialogo-acoes{ display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+.galeria-dialogo-erro{ margin:0; color:#ff8a8a; }
+.galeria-dialogo-fechar{ background:none; border:0; color:inherit; cursor:pointer; padding:6px; border-radius:8px; display:inline-flex; }
+.galeria-dialogo-fechar .icone{ width:24px; height:24px; }

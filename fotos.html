@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="assets/css/layout.css" />
   <link rel="stylesheet" href="assets/css/animations.css" />
   <link rel="stylesheet" href="assets/css/responsive.css" />
+  <link rel="stylesheet" href="assets/css/galeria-comum.css" />
   <link rel="stylesheet" href="assets/css/pages/fotos.css" />
 </head>
 <body>
@@ -78,7 +79,10 @@
 
 <main class="simple-page">
   <section class="container">
-    <h1>Álbuns</h1>
+    <div class="albuns-topo">
+      <h1>Álbuns</h1>
+      <button type="button" id="albuns-novo" class="button-primary hidden">Novo álbum</button>
+    </div>
     <div id="albuns-grid" aria-live="polite"></div>
   </section>
 </main>

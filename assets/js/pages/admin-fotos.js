@@ -228,8 +228,8 @@ function ensureSevenModal() {
     el("label", {}, el("span", { text: "Nome do álbum" }), el("input", { type: "text", id: "seven-title", maxlength: "200", required: true })),
     el("label", {}, el("span", { text: "Descrição (opcional)" }), el("textarea", { id: "seven-description", maxlength: "1000", rows: "3" })),
     el("label", {}, el("span", { text: "Data do evento (opcional)" }), el("input", { type: "date", id: "seven-date", min: "1990-01-01", max: "2100-12-31" })),
-    el("label", { class: "seven-check" }, el("input", { type: "checkbox", id: "seven-public" }),
-      el("span", { text: "Visível ao público (desmarcado: só integrantes veem)" })),
+    el("label", { class: "seven-check chave-linha" }, el("input", { type: "checkbox", role: "switch", class: "chave", id: "seven-public" }),
+      el("span", { text: "Visível ao público (desligado: só integrantes veem)" })),
     el("div", { class: "admin-modal-actions" },
       el("button", { type: "button", class: "button-outline", onclick: fechar, text: "Cancelar" }),
       el("button", { type: "submit", class: "button-primary", id: "seven-save", text: "Salvar" })));
@@ -293,7 +293,7 @@ function buildSevenCard(album) {
     album.descricao ? el("p", { text: album.descricao }) : null,
     el("p", { class: "seven-admin-meta", text: contagem }));
 
-  const chave = el("input", { type: "checkbox", role: "switch", "aria-label": `Visível ao público: ${album.titulo}` });
+  const chave = el("input", { type: "checkbox", role: "switch", class: "chave", "aria-label": `Visível ao público: ${album.titulo}` });
   chave.checked = album.visivelPublico;
   chave.disabled = !can("edit");
   const rotulo = el("span", { text: album.visivelPublico ? "Sim" : "Não" });

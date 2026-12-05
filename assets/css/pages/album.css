@@ -217,3 +217,11 @@ body.visualizador-aberto{ overflow:hidden; }
 /* data do álbum */
 .album-data{ display:inline-flex; align-items:center; gap:6px; margin:6px 0 0; color:var(--text-soft,#c7c8cf); font-weight:600; }
 .album-data .icone{ width:20px; height:20px; color:var(--primary,#f90101); }
+
+/* gerenciar o álbum (só aparece para quem tem permissão) */
+.album-gerenciar{ display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap; margin-top:12px; padding:10px 12px;
+  border:1px solid var(--border,#222); border-radius:12px; background:var(--surface,#14141a); width:fit-content; max-width:100%; }
+.album-gerenciar .button-outline{ display:inline-flex; align-items:center; gap:6px; min-height:38px; padding:0 12px; font-size:.9rem; }
+.album-gerenciar .perigo{ border-color:rgba(255,107,107,.6); color:#ff8a8a; }
+.album-publico span{ font-weight:600; }
+@media (max-width:700px){ .album-gerenciar{ width:100%; } .album-gerenciar .button-outline{ flex:1; justify-content:center; } .album-publico{ width:100%; } }

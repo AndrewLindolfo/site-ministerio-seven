@@ -1,6 +1,7 @@
 // Página de um Álbum Seven: grade de miniaturas, visualizador e envio (só integrantes/ADM).
 import { galeria, tokenAtual, observarLogin, urlGaleria, formatarDuracao, formatarTamanho, formatarData, GALERIA_API } from "../services/galeria-service.js";
 import { icone, comIcone } from "../icones-galeria.js";
+import { abrirFormularioAlbum } from "../galeria-album-form.js";
 
 const $ = (s) => document.querySelector(s);
 const albumId = new URLSearchParams(location.search).get("id") || "";
@@ -73,15 +74,77 @@ async function carregarTudo() {
     } else status(erro.message, true);
     return;
   }
+  mostrarCabecalho();
+  $("#album-enviar").classList.toggle("hidden", !eu.permissoes?.enviar);
+  $("#album-compartilhar").classList.remove("hidden");
+  await carregarPagina(minha);
+}
+
+/** Permissões vindas do servidor (/eu). Servidor antigo: publicar = editar, excluir fotos = excluir. */
+const pode = {
+  editar: () => eu?.permissoes?.editar === true,
+  excluirAlbum: () => eu?.permissoes?.excluir === true,
+  publicar: () => (eu?.permissoes?.publicar ?? eu?.permissoes?.editar) === true,
+  excluirMidia: () => (eu?.permissoes?.excluirMidia ?? eu?.permissoes?.excluir) === true
+};
+
+function mostrarCabecalho() {
   $("#album-titulo").textContent = album.titulo;
   document.title = `${album.titulo} | Ministério Seven`;
   $("#album-descricao").textContent = album.descricao || "";
   const data = formatarData(album.dataEvento);
   comIcone($("#album-data"), "calendar_month", data);
   $("#album-data").classList.toggle("hidden", !data);
-  $("#album-enviar").classList.toggle("hidden", !eu.permissoes?.enviar);
-  $("#album-compartilhar").classList.remove("hidden");
-  await carregarPagina(minha);
+  // gerenciar: cada controle só aparece para quem tem a permissão
+  $("#album-publico").checked = album.visivelPublico === true;
+  $("#album-publico-texto").textContent = album.visivelPublico ? "Visível ao público" : "Oculto (só integrantes)";
+  $("#album-publico-linha").classList.toggle("hidden", !pode.publicar());
+  $("#album-editar").classList.toggle("hidden", !pode.editar());
+  $("#album-excluir").classList.toggle("hidden", !pode.excluirAlbum());
+  $("#album-gerenciar").classList.toggle("hidden", !(pode.publicar() || pode.editar() || pode.excluirAlbum()));
+}
+
+async function mudarVisibilidade(e) {
+  const chave = e.currentTarget;
+  chave.disabled = true;
+  try {
+    album = await galeria.atualizarAlbum(albumId, { visivelPublico: chave.checked });
+    mostrarCabecalho();
+    aviso(album.visivelPublico ? "Pronto: o álbum agora aparece para todos." : "Pronto: o álbum agora aparece só para integrantes.");
+  } catch (erro) {
+    chave.checked = !chave.checked;
+    aviso(erro.message, true);
+  } finally {
+    chave.disabled = false;
+  }
+}
+
+async function editarAlbum() {
+  const salvo = await abrirFormularioAlbum({ album });
+  if (!salvo) return;
+  album = salvo;
+  mostrarCabecalho();
+  aviso("Álbum atualizado.");
+}
+
+async function excluirAlbum() {
+  const total = (album.fotos || 0) + (album.videos || 0);
+  if (!confirm(`Excluir o álbum “${album.titulo}”${total ? ` e as ${total} foto(s)/vídeo(s) dele` : ""}? Isso não pode ser desfeito.`)) return;
+  const botao = $("#album-excluir");
+  botao.disabled = true;
+  try {
+    await galeria.excluirAlbum(albumId);
+    location.href = "fotos.html";
+  } catch (erro) {
+    aviso(erro.message, true);
+    botao.disabled = false;
+  }
+}
+
+function prepararGerenciar() {
+  $("#album-publico").addEventListener("change", mudarVisibilidade);
+  $("#album-editar").addEventListener("click", editarAlbum);
+  $("#album-excluir").addEventListener("click", excluirAlbum);
 }
 
 async function carregarPagina(minha = geracao) {
@@ -230,7 +293,7 @@ function itemGrade(m, prontas) {
     return el("div", { class: "album-item falhou", title: m.erro || "" },
       el("span", { class: "album-item-alerta" }, icone("error")),
       el("small", { text: `Não foi possível usar “${m.nome}”.` }),
-      eu?.permissoes?.excluir ? el("button", { type: "button", class: "button-outline", onclick: () => excluirMidia(m) }, icone("delete"), "Remover") : null);
+      pode.excluirMidia() ? el("button", { type: "button", class: "button-outline", onclick: () => excluirMidia(m) }, icone("delete"), "Remover") : null);
   }
   return el("div", { class: "album-item processando" },
     el("span", { class: "girando" }, icone("progress_activity")),
@@ -305,7 +368,7 @@ function atualizarSelecao() {
   $("#selecao-contagem").textContent = n ? `${n} selecionado${n > 1 ? "s" : ""}` : "Toque nas fotos para selecionar";
   $("#selecao-baixar").disabled = !n;
   $("#selecao-excluir").disabled = !n;
-  $("#selecao-excluir").classList.toggle("hidden", !eu?.permissoes?.excluir);
+  $("#selecao-excluir").classList.toggle("hidden", !pode.excluirMidia());
   const total = listaProntas().length;
   const tudo = n > 0 && n >= total && !cursor;
   comIcone($("#selecao-tudo"), tudo ? "radio_button_unchecked" : "done_all", tudo ? "Limpar" : "Selecionar tudo");
@@ -445,7 +508,7 @@ function abrirVisualizador(i) {
   $("#visualizador-baixar").href = urlGaleria(m.urls.download);
   $("#visualizador-baixar").setAttribute("download", m.nome);
   $("#visualizador-capa").classList.toggle("hidden", !eu?.permissoes?.editar);
-  $("#visualizador-excluir").classList.toggle("hidden", !eu?.permissoes?.excluir);
+  $("#visualizador-excluir").classList.toggle("hidden", !pode.excluirMidia());
   $("#visualizador-anterior").disabled = i === 0;
   $("#visualizador-proxima").disabled = i === lista.length - 1 && !cursor;
   const v = $("#visualizador");
@@ -693,6 +756,8 @@ function colocarIcones() {
   comIcone($(".album-voltar"), "arrow_back");
   comIcone($("#album-enviar"), "add_photo_alternate");
   comIcone($("#album-compartilhar"), "share");
+  comIcone($("#album-editar"), "edit");
+  comIcone($("#album-excluir"), "delete");
   comIcone($("#album-selecionar"), "check_box");
   comIcone($("#album-baixar-tudo"), "folder_zip");
   comIcone($("#selecao-sair"), "close");
@@ -711,6 +776,7 @@ function colocarIcones() {
 document.addEventListener("DOMContentLoaded", () => {
   colocarIcones();
   prepararSelecao();
+  prepararGerenciar();
   prepararVisualizador();
   prepararEnvio();
   observarGrade();

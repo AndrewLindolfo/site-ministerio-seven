@@ -59,6 +59,10 @@ export const galeria = {
   listarMidias: (id, cursor = "", limite = 60) =>
     chamar(`/albuns/${encodeURIComponent(id)}/midias?limite=${limite}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`),
   excluirMidia: (id) => chamar(`/midias/${encodeURIComponent(id)}`, { metodo: "DELETE" }),
+  /** Permissões da galeria de cada integrante (só ADM). */
+  permissoesIntegrantes: async () => (await chamar("/permissoes-integrantes")).permissoes || [],
+  salvarPermissoesIntegrante: async (email, permissoes) =>
+    (await chamar(`/permissoes-integrantes/${encodeURIComponent(email)}`, { metodo: "PUT", corpo: permissoes })).permissoes,
   /** Pede um .zip (ids = null: álbum inteiro). Devolve { url, arquivos, tamanho }. */
   pedirZip: (id, ids = null) => chamar(`/albuns/${encodeURIComponent(id)}/zip`, { metodo: "POST", corpo: ids ? { ids } : {} })
 };

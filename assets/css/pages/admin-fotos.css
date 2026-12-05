@@ -91,7 +91,7 @@ body.modal-open{
 .album-type-option span{ opacity: .8; line-height: 1.4; }
 
 .seven-check{ display: flex !important; align-items: center; gap: 10px; }
-.seven-check input{ width: auto !important; }
+.seven-check input:not(.chave){ width: auto !important; }
 
 .seven-admin-card{ display: grid; grid-template-columns: 96px 1fr auto; gap: 14px; align-items: center; }
 .seven-admin-cover{ width: 96px; height: 72px; object-fit: cover; border-radius: 12px; background: var(--surface-2, #20202a); }
@@ -99,7 +99,7 @@ body.modal-open{
 .seven-admin-details p{ margin: 4px 0 0; opacity: .85; }
 .seven-admin-meta{ font-size: .9rem; opacity: .7 !important; }
 .seven-switch{ display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-.seven-switch input{ width: 20px; height: 20px; accent-color: var(--primary); }
+.seven-switch input:not(.chave){ width: 20px; height: 20px; accent-color: var(--primary); }
 
 @media (max-width: 760px){
   .album-type-options{ grid-template-columns: 1fr; }

@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="assets/css/layout.css" />
   <link rel="stylesheet" href="assets/css/animations.css" />
   <link rel="stylesheet" href="assets/css/responsive.css" />
+  <link rel="stylesheet" href="assets/css/galeria-comum.css" />
   <link rel="stylesheet" href="assets/css/pages/album.css" />
 </head>
 <body>
@@ -85,6 +86,14 @@
         <p id="album-data" class="album-data hidden"></p>
         <p id="album-descricao" class="album-descricao"></p>
         <p id="album-resumo" class="album-resumo"></p>
+        <div id="album-gerenciar" class="album-gerenciar hidden">
+          <label id="album-publico-linha" class="chave-linha album-publico hidden">
+            <input type="checkbox" role="switch" id="album-publico" class="chave" />
+            <span id="album-publico-texto">Visível ao público</span>
+          </label>
+          <button type="button" id="album-editar" class="button-outline hidden">Editar álbum</button>
+          <button type="button" id="album-excluir" class="button-outline perigo hidden">Excluir álbum</button>
+        </div>
       </div>
       <div class="album-acoes">
         <button type="button" id="album-compartilhar" class="button-outline hidden">Compartilhar</button>

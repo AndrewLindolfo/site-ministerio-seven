@@ -85,7 +85,8 @@ const pode = {
   editar: () => eu?.permissoes?.editar === true,
   excluirAlbum: () => eu?.permissoes?.excluir === true,
   publicar: () => (eu?.permissoes?.publicar ?? eu?.permissoes?.editar) === true,
-  excluirMidia: () => (eu?.permissoes?.excluirMidia ?? eu?.permissoes?.excluir) === true
+  excluirMidia: () => (eu?.permissoes?.excluirMidia ?? eu?.permissoes?.excluir) === true,
+  capa: () => (eu?.permissoes?.capa ?? eu?.permissoes?.editar) === true
 };
 
 function mostrarCabecalho() {
@@ -507,7 +508,7 @@ function abrirVisualizador(i) {
   $("#visualizador-nome").textContent = `${m.nome} · ${i + 1} de ${lista.length}${cursor ? "+" : ""}`;
   $("#visualizador-baixar").href = urlGaleria(m.urls.download);
   $("#visualizador-baixar").setAttribute("download", m.nome);
-  $("#visualizador-capa").classList.toggle("hidden", !eu?.permissoes?.editar);
+  $("#visualizador-capa").classList.toggle("hidden", !pode.capa());
   $("#visualizador-excluir").classList.toggle("hidden", !pode.excluirMidia());
   $("#visualizador-anterior").disabled = i === 0;
   $("#visualizador-proxima").disabled = i === lista.length - 1 && !cursor;

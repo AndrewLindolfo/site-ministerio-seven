@@ -13,8 +13,8 @@ let members = [];
 // permissões da galeria ficam no servidor da galeria (por e-mail).
 // undefined = carregando; null = servidor fora do ar; Map = carregadas
 let permissoesGaleria;
-const GALERIA_CHAVES = ["criar", "editar", "excluir", "publicar", "excluirMidia"];
-const GALERIA_NOMES = { criar: "Criar álbuns", editar: "Editar álbuns", excluir: "Excluir álbuns", publicar: "Publicar álbuns", excluirMidia: "Excluir fotos" };
+const GALERIA_CHAVES = ["criar", "editar", "excluir", "publicar", "excluirMidia", "capa"];
+const GALERIA_NOMES = { criar: "Criar álbuns", editar: "Editar álbuns", excluir: "Excluir álbuns", publicar: "Publicar álbuns", excluirMidia: "Excluir fotos", capa: "Escolher capa" };
 const AVISO_GALERIA = "Todo integrante ativo pode ver os álbuns e enviar fotos e vídeos. Libere abaixo o que mais ele pode fazer.";
 
 function galeriaDe(email) {

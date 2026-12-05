@@ -85,3 +85,52 @@ body.visualizador-aberto{ overflow:hidden; }
   .visualizador-btn{ padding:7px 10px; font-size:.82rem; }
   .visualizador-nome{ display:none; }
 }
+
+/* ícones (Material Symbols Rounded, SVG em assets/js/icones-galeria.js) */
+.icone{ width:1.25em; height:1.25em; flex-shrink:0; fill:currentColor; vertical-align:-.25em; }
+.album-voltar{ display:inline-flex; align-items:center; gap:6px; min-height:40px; }
+.album-voltar .icone{ width:20px; height:20px; }
+.album-item-play{
+  position:absolute; inset:0; display:grid; place-items:center; pointer-events:none;
+  color:#fff; filter:drop-shadow(0 2px 6px rgba(0,0,0,.6));
+}
+.album-item-play .icone{ width:44px; height:44px; opacity:.92; transition:transform .2s ease; }
+button.album-item:hover .album-item-play .icone{ transform:scale(1.1); }
+.album-item-falta .icone{ width:40px; height:40px; color:var(--muted,#8f93a3); }
+.album-item-alerta .icone{ width:30px; height:30px; color:#ff6b6b; }
+.album-item.falhou .button-outline{ min-height:34px; gap:4px; }
+.album-item.falhou .button-outline .icone{ width:16px; height:16px; }
+#envios-limpar{ white-space:nowrap; }
+.girando .icone{ width:30px; height:30px; color:var(--primary,#f90101); }
+.envio-icone{ display:inline-flex; flex-shrink:0; color:var(--muted,#8f93a3); }
+.envio-icone .icone{ width:20px; height:20px; }
+.envio[data-estado="enviando"] .envio-icone{ color:var(--primary,#f90101); }
+.envio[data-estado="concluido"] .envio-icone{ color:#2ecc71; }
+.envio[data-estado="erro"] .envio-icone{ color:#ff6b6b; }
+.envio-linha .envio-nome{ flex:1; }
+.envio-botoes .button-outline{ min-height:40px; gap:4px; }
+.envio-botoes .icone{ width:18px; height:18px; }
+.visualizador-btn{ display:inline-flex; align-items:center; gap:6px; min-height:40px; }
+.visualizador-btn .icone{ width:20px; height:20px; }
+.visualizador-btn-icone{ width:40px; padding:0; justify-content:center; }
+.visualizador-btn-icone .icone{ width:24px; height:24px; }
+.visualizador-seta{ display:grid; place-items:center; padding:0; }
+.visualizador-seta .icone{ width:32px; height:32px; }
+.visualizador-seta:not(:disabled):hover{ background:rgba(255,255,255,.22); }
+
+@media (max-width: 700px){
+  /* no celular os botões do visualizador ficam só com ícone (o texto vira dica) */
+  .visualizador-topo{ justify-content:flex-end; }
+  .visualizador-btn{ width:42px; min-height:42px; padding:0; justify-content:center; gap:0; font-size:0; }
+  .visualizador-btn .icone{ width:22px; height:22px; }
+  .visualizador-seta{ width:52px; height:52px; }
+  .album-item-play .icone{ width:34px; height:34px; }
+  .envio-botoes .button-outline{ width:40px; padding:0; gap:0; font-size:0; }
+  .envios-topo strong{ font-size:.95rem; }
+  #envios-limpar{ min-height:40px; padding:0 12px; font-size:.82rem; gap:6px; }
+  /* item que falhou: só o alerta e um botão de lixeira (o motivo fica na dica) */
+  .album-item.falhou{ padding:6px; gap:4px; }
+  .album-item.falhou small{ display:none; }
+  .album-item.falhou .button-outline{ width:40px; min-height:40px; padding:0; gap:0; font-size:0; }
+  .album-item.falhou .button-outline .icone{ width:20px; height:20px; }
+}

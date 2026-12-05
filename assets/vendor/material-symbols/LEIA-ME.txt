@@ -1,0 +1,5 @@
+Material Symbols (Google) — estilo Rounded, peso 400, sem preenchimento, 24 px.
+Licença: Apache 2.0 (arquivo LICENSE nesta pasta).
+Origem: https://github.com/google/material-design-icons (symbols/web/<nome>/materialsymbolsrounded/<nome>_24px.svg)
+Os caminhos SVG usados na galeria estão em assets/js/icones-galeria.js (não carrega fonte nem CDN).
+Para acrescentar um ícone: copie o atributo d="" do SVG do mesmo estilo para o objeto CAMINHOS.

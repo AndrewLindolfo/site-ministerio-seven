@@ -107,3 +107,14 @@ body.modal-open{
   .seven-admin-cover{ width: 72px; height: 56px; }
   .seven-admin-card .admin-list-actions{ grid-column: 1 / -1; flex-wrap: wrap; }
 }
+
+/* ícones (Material Symbols Rounded, SVG em assets/js/icones-galeria.js) */
+.icone{ width:1.25em; height:1.25em; flex-shrink:0; fill:currentColor; }
+.button-primary .icone, .button-outline .icone, .button-danger .icone{ width:20px; height:20px; }
+.admin-modal-close{ display:inline-grid; place-items:center; }
+.admin-modal-close .icone{ width:24px; height:24px; }
+.album-type-icone{ display:grid; place-items:center; width:48px; height:48px; border-radius:14px; background:rgba(249,1,1,.12); color:var(--primary); opacity:1 !important; }
+.album-type-icone .icone{ width:28px; height:28px; }
+.seven-admin-cover-empty .icone{ width:32px; height:32px; opacity:.55; }
+.seven-switch-icone{ display:inline-flex; color:var(--primary); }
+.seven-switch-icone .icone{ width:20px; height:20px; }

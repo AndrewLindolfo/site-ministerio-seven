@@ -1,5 +1,6 @@
 import { listAlbuns } from "../services/albuns-service.js";
 import { galeria, observarLogin, urlGaleria } from "../services/galeria-service.js";
+import { icone } from "../icones-galeria.js";
 
 let googleAlbuns = null;
 let carregando = 0;
@@ -29,7 +30,7 @@ function card({ href, externo, capa, titulo, selo, detalhe }) {
   } else {
     const vazio = document.createElement("div");
     vazio.className = "destaque-box-vazio";
-    vazio.textContent = "📷";
+    vazio.append(icone("photo_camera"));
     link.appendChild(vazio);
   }
   const title = document.createElement("strong");
@@ -41,7 +42,7 @@ function card({ href, externo, capa, titulo, selo, detalhe }) {
     if (selo) {
       const s = document.createElement("em");
       s.className = "selo-integrantes";
-      s.textContent = selo;
+      s.append(icone("lock"), selo);
       info.append(s);
     }
     if (detalhe) info.append(detalhe);

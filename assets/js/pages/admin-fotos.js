@@ -5,6 +5,7 @@ import { listAlbuns, saveAlbum, removeAlbum } from "../services/albuns-service.j
 import { isGoogleDriveFileUrl, isGooglePhotosShortUrl } from "../utils/google-drive-links.js";
 import { recordAdminActivity } from "../services/admin-activity-service.js";
 import { galeria, urlGaleria } from "../services/galeria-service.js";
+import { icone, comIcone } from "../icones-galeria.js";
 
 const $ = (selector) => document.querySelector(selector);
 let currentAdmin = null;
@@ -169,7 +170,7 @@ function buildAlbumCard(item) {
     const edit = document.createElement("button");
     edit.type = "button";
     edit.className = "button-outline";
-    edit.textContent = "Editar";
+    comIcone(edit, "edit", "Editar");
     edit.addEventListener("click", () => openAlbumModal(item));
     actions.append(edit);
   }
@@ -177,7 +178,7 @@ function buildAlbumCard(item) {
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "button-danger";
-    remove.textContent = "Excluir";
+    comIcone(remove, "delete", "Excluir");
     remove.addEventListener("click", async () => {
       if (!confirm(`Excluir o álbum “${item.title || "Sem título"}”?`)) return;
       remove.disabled = true;
@@ -204,17 +205,17 @@ function buildAlbumCard(item) {
 function ensureTypeModal() {
   if ($("#album-type-modal")) return;
   const fechar = () => closeModal("#album-type-modal");
-  const opcao = (titulo, texto, acao) => el("button", { type: "button", class: "album-type-option", onclick: () => { fechar(); acao(); } },
-    el("strong", { text: titulo }), el("span", { text: texto }));
+  const opcao = (nomeIcone, titulo, texto, acao) => el("button", { type: "button", class: "album-type-option", onclick: () => { fechar(); acao(); } },
+    el("span", { class: "album-type-icone" }, icone(nomeIcone)), el("strong", { text: titulo }), el("span", { text: texto }));
   const modal = el("div", { id: "album-type-modal", class: "admin-modal hidden" },
     el("div", { class: "admin-modal-overlay", onclick: fechar }),
     el("div", { class: "admin-modal-panel", role: "dialog", "aria-modal": "true", "aria-labelledby": "album-type-title" },
       el("div", { class: "admin-modal-header" },
         el("h2", { id: "album-type-title", text: "Que tipo de álbum?" }),
-        el("button", { type: "button", class: "admin-modal-close", "aria-label": "Fechar", onclick: fechar, text: "✕" })),
+        el("button", { type: "button", class: "admin-modal-close", "aria-label": "Fechar", onclick: fechar }, icone("close"))),
       el("div", { class: "album-type-options" },
-        opcao("📁 Álbum Seven", "Fotos e vídeos guardados no servidor do Ministério. Os integrantes enviam pelo site, do computador ou do celular.", () => openSevenModal()),
-        opcao("🔗 Google Fotos", "Só um link para um álbum que já está no Google Fotos, como antes.", () => openAlbumModal()))));
+        opcao("photo_library", "Álbum Seven", "Fotos e vídeos guardados no servidor do Ministério. Os integrantes enviam pelo site, do computador ou do celular.", () => openSevenModal()),
+        opcao("link", "Google Fotos", "Só um link para um álbum que já está no Google Fotos, como antes.", () => openAlbumModal()))));
   document.body.append(modal);
 }
 
@@ -236,7 +237,7 @@ function ensureSevenModal() {
     el("div", { class: "admin-modal-panel", role: "dialog", "aria-modal": "true", "aria-labelledby": "seven-modal-title" },
       el("div", { class: "admin-modal-header" },
         el("h2", { id: "seven-modal-title", text: "Novo Álbum Seven" }),
-        el("button", { type: "button", class: "admin-modal-close", "aria-label": "Fechar", onclick: fechar, text: "✕" })),
+        el("button", { type: "button", class: "admin-modal-close", "aria-label": "Fechar", onclick: fechar }, icone("close"))),
       form));
   document.body.append(modal);
 }
@@ -281,7 +282,7 @@ async function onSubmitSeven(event) {
 function buildSevenCard(album) {
   const capa = album.capaUrl
     ? el("img", { src: urlGaleria(album.capaUrl), alt: "", loading: "lazy", class: "seven-admin-cover" })
-    : el("div", { class: "seven-admin-cover seven-admin-cover-empty", text: "📷" });
+    : el("div", { class: "seven-admin-cover seven-admin-cover-empty" }, icone("photo_camera"));
   const contagem = `${album.fotos} foto(s) · ${album.videos} vídeo(s)`;
   const details = el("div", { class: "seven-admin-details" },
     el("strong", { text: album.titulo }),
@@ -292,12 +293,14 @@ function buildSevenCard(album) {
   chave.checked = album.visivelPublico;
   chave.disabled = !can("edit");
   const rotulo = el("span", { text: album.visivelPublico ? "Sim" : "Não" });
+  const olho = el("span", { class: "seven-switch-icone" }, icone(album.visivelPublico ? "visibility" : "visibility_off"));
   chave.addEventListener("change", async () => {
     chave.disabled = true;
     try {
       const atualizado = await galeria.atualizarAlbum(album.id, { visivelPublico: chave.checked });
       Object.assign(album, atualizado);
       rotulo.textContent = atualizado.visivelPublico ? "Sim" : "Não";
+      olho.replaceChildren(icone(atualizado.visivelPublico ? "visibility" : "visibility_off"));
       await recordAdminActivity({ action: "update", module: "fotos", itemId: album.id, itemName: `Álbum Seven: ${album.titulo} (público: ${rotulo.textContent})` }).catch(() => {});
       setStatus(atualizado.visivelPublico ? `“${album.titulo}” agora aparece para todos.` : `“${album.titulo}” agora aparece só para integrantes.`);
     } catch (error) {
@@ -307,18 +310,19 @@ function buildSevenCard(album) {
       chave.disabled = !can("edit");
     }
   });
-  const visibilidade = el("label", { class: "seven-switch" }, el("span", { text: "Visível ao público:" }), chave, rotulo);
+  const visibilidade = el("label", { class: "seven-switch" }, olho, el("span", { text: "Visível ao público:" }), chave, rotulo);
 
   const actions = el("div", { class: "admin-list-actions" },
     visibilidade,
-    el("a", { class: "button-outline", href: albumPageUrl(album.id), target: "_blank", rel: "noopener", text: "Abrir" }),
-    can("edit") ? el("button", { type: "button", class: "button-outline", text: "Editar", onclick: () => openSevenModal(album) }) : null,
+    el("a", { class: "button-outline", href: albumPageUrl(album.id), target: "_blank", rel: "noopener" }, icone("open_in_new"), "Abrir"),
+    can("edit") ? el("button", { type: "button", class: "button-outline", onclick: () => openSevenModal(album) }, icone("edit"), "Editar") : null,
     can("delete") ? el("button", {
-      type: "button", class: "button-danger", text: "Excluir",
+      type: "button", class: "button-danger",
       onclick: async (event) => {
+        const botao = event.currentTarget;
         const total = album.fotos + album.videos;
         if (!confirm(`Excluir o álbum “${album.titulo}”${total ? ` e as ${total} foto(s)/vídeo(s) dele` : ""}? Isso não pode ser desfeito.`)) return;
-        event.target.disabled = true;
+        botao.disabled = true;
         try {
           await galeria.excluirAlbum(album.id);
           await recordAdminActivity({ action: "delete", module: "fotos", itemId: album.id, itemName: `Álbum Seven: ${album.titulo}` }).catch(() => {});
@@ -327,10 +331,10 @@ function buildSevenCard(album) {
           setStatus("Álbum excluído.");
         } catch (error) {
           setStatus(error.message, true);
-          event.target.disabled = false;
+          botao.disabled = false;
         }
       }
-    }) : null);
+    }, icone("delete"), "Excluir") : null);
   return el("div", { class: "admin-list-card seven-admin-card" }, capa, details, actions);
 }
 
@@ -371,6 +375,9 @@ async function loadAlbums() {
 
 document.addEventListener("DOMContentLoaded", () => {
   ensureAlbumModal();
+  comIcone($("#new-album-button"), "add");
+  const fecharGoogle = $("#album-modal .admin-modal-close");
+  if (fecharGoogle) fecharGoogle.replaceChildren(icone("close"));
   ensureTypeModal();
   ensureSevenModal();
   $("#new-album-button")?.addEventListener("click", () => {

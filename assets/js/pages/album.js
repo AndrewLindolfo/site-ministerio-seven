@@ -1,5 +1,6 @@
 // Página de um Álbum Seven: grade de miniaturas, visualizador e envio (só integrantes/ADM).
 import { galeria, tokenAtual, observarLogin, urlGaleria, formatarDuracao, formatarTamanho, GALERIA_API } from "../services/galeria-service.js";
+import { icone, comIcone } from "../icones-galeria.js";
 
 const $ = (s) => document.querySelector(s);
 const albumId = new URLSearchParams(location.search).get("id") || "";
@@ -135,19 +136,20 @@ function renderizar() {
 function itemGrade(m, prontas) {
   if (m.status === "PRONTO") {
     const img = el("img", { src: urlGaleria(m.urls.miniatura), alt: m.tipo === "VIDEO" ? `Vídeo ${m.nome}` : `Foto ${m.nome}`, loading: "lazy", decoding: "async" });
-    img.addEventListener("error", () => img.replaceWith(el("span", { class: "album-item-falta", text: m.tipo === "VIDEO" ? "🎬" : "🖼️" })), { once: true });
+    img.addEventListener("error", () => img.replaceWith(el("span", { class: "album-item-falta" }, icone(m.tipo === "VIDEO" ? "movie" : "broken_image"))), { once: true });
     return el("button", { type: "button", class: `album-item ${m.tipo === "VIDEO" ? "video" : "foto"}`, onclick: () => abrirVisualizador(prontas.indexOf(m)) },
       img,
-      m.tipo === "VIDEO" ? el("span", { class: "album-item-selo", text: `▶ ${formatarDuracao(m.duracao)}` }) : null);
+      m.tipo === "VIDEO" ? el("span", { class: "album-item-play" }, icone("play_circle")) : null,
+      m.tipo === "VIDEO" ? el("span", { class: "album-item-selo", text: formatarDuracao(m.duracao) }) : null);
   }
   if (m.status === "FALHOU") {
     return el("div", { class: "album-item falhou", title: m.erro || "" },
-      el("span", { text: "⚠️" }),
+      el("span", { class: "album-item-alerta" }, icone("error")),
       el("small", { text: `Não foi possível usar “${m.nome}”.` }),
-      eu?.permissoes?.excluir ? el("button", { type: "button", class: "button-outline", text: "Remover", onclick: () => excluirMidia(m) }) : null);
+      eu?.permissoes?.excluir ? el("button", { type: "button", class: "button-outline", onclick: () => excluirMidia(m) }, icone("delete"), "Remover") : null);
   }
   return el("div", { class: "album-item processando" },
-    el("span", { class: "girando", text: "⏳" }),
+    el("span", { class: "girando" }, icone("progress_activity")),
     el("small", { text: m.status === "PROCESSANDO" ? "Preparando…" : "Na fila…" }),
     el("small", { class: "album-item-nome", text: m.nome }));
 }
@@ -273,7 +275,7 @@ function atualizarPainel() {
   $("#envios-titulo").textContent = ativos
     ? `Enviando ${ativos} arquivo(s)… (${concluidos} concluído(s))`
     : `${concluidos} de ${envios.length} enviado(s)`;
-  $("#envios-limpar").classList.toggle("hidden", !envios.some((e) => ["concluido", "cancelado"].includes(e.estado)));
+  $("#envios-limpar").classList.toggle("hidden", !envios.some((e) => e.invalido || ["concluido", "cancelado"].includes(e.estado)));
 }
 
 function desenharEnvio(env) {
@@ -284,15 +286,17 @@ function desenharEnvio(env) {
     fila: "Aguardando…",
     enviando: `${pct}% · ${formatarTamanho(env.enviado)} de ${formatarTamanho(env.total)}`,
     pausado: `Pausado em ${pct}%`,
-    concluido: "Enviado ✔ — preparando para aparecer no álbum",
+    concluido: "Enviado — preparando para aparecer no álbum",
     erro: env.erro || "Erro",
     cancelado: "Cancelado"
   };
   env.texto.textContent = textos[env.estado];
   env.li.dataset.estado = env.estado;
-  env.botaoPausa.textContent = env.estado === "enviando" || env.estado === "fila" ? "Pausar" : "Continuar";
-  env.botaoPausa.classList.toggle("hidden", ["concluido", "cancelado"].includes(env.estado));
-  env.botaoCancelar.classList.toggle("hidden", ["concluido", "cancelado"].includes(env.estado));
+  const ativo = env.estado === "enviando" || env.estado === "fila";
+  comIcone(env.botaoPausa, ativo ? "pause" : "play_arrow", ativo ? "Pausar" : "Continuar");
+  comIcone(env.icone, { concluido: "check_circle", erro: "error", cancelado: "cancel" }[env.estado] || "cloud_upload", "");
+  env.botaoPausa.classList.toggle("hidden", env.invalido || ["concluido", "cancelado"].includes(env.estado));
+  env.botaoCancelar.classList.toggle("hidden", env.invalido || ["concluido", "cancelado"].includes(env.estado));
   atualizarPainel();
 }
 
@@ -362,21 +366,23 @@ function adicionarArquivos(lista) {
       }
     });
     env.botaoCancelar = el("button", {
-      type: "button", class: "button-outline", text: "Cancelar",
+      type: "button", class: "button-outline", "aria-label": `Cancelar envio de ${arquivo.name}`,
       onclick: async () => {
         if (!confirm(`Cancelar o envio de “${arquivo.name}”?`)) return;
         env.estado = "cancelado"; desenharEnvio(env);
         try { await env.upload?.abort(true); } catch { /* já não existe no servidor */ }
         proximoDaFila();
       }
-    });
+    }, icone("close"), "Cancelar");
+    env.icone = el("span", { class: "envio-icone" });
     env.li = el("li", { class: "envio" },
-      el("div", { class: "envio-linha" }, el("strong", { class: "envio-nome", text: arquivo.name }), el("span", { class: "envio-botoes" }, env.botaoPausa, env.botaoCancelar)),
+      el("div", { class: "envio-linha" }, env.icone, el("strong", { class: "envio-nome", text: arquivo.name }), el("span", { class: "envio-botoes" }, env.botaoPausa, env.botaoCancelar)),
       el("div", { class: "envio-barra", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": "0" }, barra),
       texto);
-    if (!ehMidia) { env.estado = "erro"; env.erro = "Envie apenas fotos ou vídeos."; }
-    else if (arquivo.size > TAMANHO_MAXIMO) { env.estado = "erro"; env.erro = "Arquivo maior que 4 GB."; }
-    else if (!arquivo.size) { env.estado = "erro"; env.erro = "Arquivo vazio."; }
+    if (!ehMidia) env.erro = "Envie apenas fotos ou vídeos.";
+    else if (arquivo.size > TAMANHO_MAXIMO) env.erro = "Arquivo maior que 4 GB.";
+    else if (!arquivo.size) env.erro = "Arquivo vazio.";
+    if (env.erro) { env.estado = "erro"; env.invalido = true; }
     envios.push(env);
     $("#envios-lista").append(env.li);
     desenharEnvio(env);
@@ -395,7 +401,7 @@ function prepararEnvio() {
     input.value = "";
   });
   $("#envios-limpar").addEventListener("click", () => {
-    for (const env of envios.filter((e) => ["concluido", "cancelado"].includes(e.estado))) {
+    for (const env of envios.filter((e) => e.invalido || ["concluido", "cancelado"].includes(e.estado))) {
       env.li.remove();
       envios.splice(envios.indexOf(env), 1);
     }
@@ -405,20 +411,35 @@ function prepararEnvio() {
     if (envios.some((x) => x.estado === "enviando" || x.estado === "fila")) { e.preventDefault(); e.returnValue = ""; }
   });
   window.addEventListener("online", () => {
-    for (const env of envios.filter((x) => x.estado === "erro" && x.upload)) { env.estado = "fila"; desenharEnvio(env); }
+    for (const env of envios.filter((x) => x.estado === "erro" && x.upload && !x.invalido)) { env.estado = "fila"; desenharEnvio(env); }
     proximoDaFila();
   });
 }
 
 // ------------------------------------------------------------------ início
 
+function colocarIcones() {
+  comIcone($(".album-voltar"), "arrow_back");
+  comIcone($("#album-enviar"), "add_photo_alternate");
+  comIcone($("#envios-limpar"), "check_circle");
+  comIcone($("#album-mais"), "add");
+  comIcone($("#visualizador-baixar"), "download");
+  comIcone($("#visualizador-capa"), "star");
+  comIcone($("#visualizador-excluir"), "delete");
+  comIcone($("#visualizador-fechar"), "close");
+  comIcone($("#visualizador-anterior"), "chevron_left");
+  comIcone($("#visualizador-proxima"), "chevron_right");
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  colocarIcones();
   prepararVisualizador();
   prepararEnvio();
   $("#album-mais").addEventListener("click", async (e) => {
-    e.target.disabled = true;
+    const botao = e.currentTarget;
+    e.currentTarget.disabled = true;
     await carregarPagina();
-    e.target.disabled = false;
+    botao.disabled = false;
   });
   observarLogin(() => carregarTudo());
 });

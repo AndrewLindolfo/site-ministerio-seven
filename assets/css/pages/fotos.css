@@ -88,3 +88,9 @@
 @media (max-width: 700px){
   .destaque-box-vazio{ height:210px; }
 }
+
+/* ícones (Material Symbols Rounded, SVG em assets/js/icones-galeria.js) */
+.icone{ width:1.25em; height:1.25em; flex-shrink:0; fill:currentColor; }
+.destaque-box-vazio .icone{ width:56px; height:56px; opacity:.55; }
+.selo-integrantes{ display:inline-flex; align-items:center; gap:4px; }
+.selo-integrantes .icone{ width:14px; height:14px; }

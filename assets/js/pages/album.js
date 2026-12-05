@@ -7,6 +7,7 @@ const albumId = new URLSearchParams(location.search).get("id") || "";
 const TAMANHO_MAXIMO = 4 * 1024 ** 3;
 const PEDACO = 50 * 1024 * 1024; // Cloudflare aceita até 100 MB por requisição
 const ENVIOS_SIMULTANEOS = 2;
+const LIMITE_ZIP = 500;
 
 let eu = null;
 let album = null;
@@ -15,6 +16,10 @@ let cursor = null;
 let geracao = 0;
 let temporizador = null;
 let indiceAtual = -1;
+const selecao = new Set();   // ids marcados
+let selecionando = false;
+let ultimoMarcado = -1;      // para Shift+clique
+let baixandoAgora = false;   // não avisar "sair da página" quando o download começa
 
 function el(tag, props = {}, ...filhos) {
   const n = document.createElement(tag);
@@ -130,6 +135,10 @@ function renderizar() {
   const grade = $("#album-grade");
   grade.replaceChildren(...midias.map((m) => itemGrade(m, prontas)));
   $("#album-mais").classList.toggle("hidden", !cursor);
+  $("#album-selecionar").classList.toggle("hidden", !prontas.length);
+  $("#album-baixar-tudo").classList.toggle("hidden", !prontas.length);
+  for (const id of [...selecao]) if (!prontas.some((m) => m.id === id)) selecao.delete(id);
+  atualizarSelecao();
   if (pendentes) agendarAtualizacao();
 }
 
@@ -137,10 +146,26 @@ function itemGrade(m, prontas) {
   if (m.status === "PRONTO") {
     const img = el("img", { src: urlGaleria(m.urls.miniatura), alt: m.tipo === "VIDEO" ? `Vídeo ${m.nome}` : `Foto ${m.nome}`, loading: "lazy", decoding: "async" });
     img.addEventListener("error", () => img.replaceWith(el("span", { class: "album-item-falta" }, icone(m.tipo === "VIDEO" ? "movie" : "broken_image"))), { once: true });
-    return el("button", { type: "button", class: `album-item ${m.tipo === "VIDEO" ? "video" : "foto"}`, onclick: () => abrirVisualizador(prontas.indexOf(m)) },
+    img.draggable = false;
+    const marcado = selecao.has(m.id);
+    const abrir = el("button", { type: "button", class: "album-item-abrir", "aria-label": m.tipo === "VIDEO" ? `Assistir ${m.nome}` : `Abrir ${m.nome}` },
       img,
       m.tipo === "VIDEO" ? el("span", { class: "album-item-play" }, icone("play_circle")) : null,
       m.tipo === "VIDEO" ? el("span", { class: "album-item-selo", text: formatarDuracao(m.duracao) }) : null);
+    const marca = el("button", { type: "button", class: "album-item-marca", "aria-pressed": String(marcado), "aria-label": `Selecionar ${m.nome}`, title: "Selecionar" },
+      icone(marcado ? "check_circle_cheio" : "radio_button_unchecked"));
+    const item = el("div", { class: `album-item ${m.tipo === "VIDEO" ? "video" : "foto"}${marcado ? " marcado" : ""}`, "data-id": m.id }, abrir, marca);
+    prepararToque(item, m);
+    abrir.addEventListener("click", (e) => {
+      if (acabouDeSegurar(item)) return;
+      if (selecionando) alternar(m, e.shiftKey);
+      else abrirVisualizador(prontas.indexOf(m));
+    });
+    marca.addEventListener("click", (e) => {
+      if (acabouDeSegurar(item)) return;
+      alternar(m, e.shiftKey);
+    });
+    return item;
   }
   if (m.status === "FALHOU") {
     return el("div", { class: "album-item falhou", title: m.erro || "" },
@@ -152,6 +177,164 @@ function itemGrade(m, prontas) {
     el("span", { class: "girando" }, icone("progress_activity")),
     el("small", { text: m.status === "PROCESSANDO" ? "Preparando…" : "Na fila…" }),
     el("small", { class: "album-item-nome", text: m.nome }));
+}
+
+// ------------------------------------------------------------------ seleção e download de vários
+
+/** O clique que vem logo depois de um toque longo não deve desmarcar nem abrir a foto. */
+function acabouDeSegurar(item) {
+  const t = Number(item.dataset.soltou || 0);
+  delete item.dataset.soltou;
+  return Date.now() - t < 600;
+}
+
+/** Toque longo (celular) entra no modo de seleção e marca o item. */
+function prepararToque(item, m) {
+  let timer = null, x = 0, y = 0, segurou = false;
+  const cancelar = () => { clearTimeout(timer); timer = null; };
+  item.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse") return;
+    x = e.clientX; y = e.clientY;
+    segurou = false;
+    cancelar();
+    timer = setTimeout(() => {
+      timer = null;
+      segurou = true;
+      navigator.vibrate?.(30);
+      if (!selecao.has(m.id)) alternar(m);
+      else entrarSelecao();
+    }, 500);
+  });
+  item.addEventListener("pointermove", (e) => { if (timer && Math.hypot(e.clientX - x, e.clientY - y) > 10) cancelar(); });
+  item.addEventListener("pointerup", () => { cancelar(); if (segurou) item.dataset.soltou = String(Date.now()); segurou = false; });
+  ["pointercancel", "pointerleave"].forEach((t) => item.addEventListener(t, () => { cancelar(); segurou = false; }));
+  item.addEventListener("contextmenu", (e) => e.preventDefault());
+}
+
+function entrarSelecao() {
+  if (selecionando) return;
+  selecionando = true;
+  atualizarSelecao();
+}
+
+function sairSelecao() {
+  selecionando = false;
+  selecao.clear();
+  ultimoMarcado = -1;
+  atualizarSelecao();
+}
+
+function alternar(m, intervalo = false) {
+  const prontas = listaProntas();
+  const i = prontas.indexOf(m);
+  if (intervalo && ultimoMarcado >= 0 && i >= 0) {
+    const [a, b] = [Math.min(ultimoMarcado, i), Math.max(ultimoMarcado, i)];
+    for (let k = a; k <= b; k++) selecao.add(prontas[k].id);
+  } else if (selecao.has(m.id)) selecao.delete(m.id);
+  else selecao.add(m.id);
+  ultimoMarcado = i;
+  selecionando = true;
+  atualizarSelecao();
+}
+
+/** Repinta marcações e a barra sem refazer a grade. */
+function atualizarSelecao() {
+  const n = selecao.size;
+  $("#album-grade").classList.toggle("selecionando", selecionando);
+  document.body.classList.toggle("selecao-ativa", selecionando);
+  $("#selecao-barra").classList.toggle("hidden", !selecionando);
+  $("#selecao-contagem").textContent = n ? `${n} selecionado${n > 1 ? "s" : ""}` : "Toque nas fotos para selecionar";
+  $("#selecao-baixar").disabled = !n;
+  $("#selecao-excluir").disabled = !n;
+  $("#selecao-excluir").classList.toggle("hidden", !eu?.permissoes?.excluir);
+  const total = listaProntas().length;
+  const tudo = n > 0 && n >= total && !cursor;
+  comIcone($("#selecao-tudo"), tudo ? "radio_button_unchecked" : "done_all", tudo ? "Limpar" : "Selecionar tudo");
+  comIcone($("#album-selecionar"), selecionando ? "close" : "check_box", selecionando ? "Cancelar seleção" : "Selecionar");
+  for (const item of document.querySelectorAll("#album-grade .album-item[data-id]")) {
+    const marcado = selecao.has(item.dataset.id);
+    if (item.classList.contains("marcado") === marcado) continue;
+    item.classList.toggle("marcado", marcado);
+    const marca = item.querySelector(".album-item-marca");
+    marca.setAttribute("aria-pressed", String(marcado));
+    marca.replaceChildren(icone(marcado ? "check_circle_cheio" : "radio_button_unchecked"));
+  }
+}
+
+async function selecionarTudo() {
+  if (selecao.size && selecao.size >= listaProntas().length && !cursor) { selecao.clear(); ultimoMarcado = -1; return atualizarSelecao(); }
+  const botao = $("#selecao-tudo");
+  botao.disabled = true;
+  try {
+    // traz as páginas que faltam (até o limite de um zip)
+    while (cursor && listaProntas().length < LIMITE_ZIP) await carregarPagina();
+    for (const m of listaProntas()) selecao.add(m.id);
+    atualizarSelecao();
+  } finally { botao.disabled = false; }
+}
+
+function aviso(texto, erro = false) {
+  const a = $("#album-aviso");
+  a.textContent = texto;
+  a.classList.toggle("erro", erro);
+  a.classList.toggle("hidden", !texto);
+  clearTimeout(aviso.t);
+  if (texto) aviso.t = setTimeout(() => a.classList.add("hidden"), erro ? 12000 : 8000);
+}
+
+/** Pede o zip ao servidor e começa o download. ids = null baixa o álbum inteiro. */
+async function baixarZip(ids, botao) {
+  if (ids && ids.length > LIMITE_ZIP) return aviso(`Selecione no máximo ${LIMITE_ZIP} arquivos por vez.`, true);
+  botao.disabled = true;
+  aviso("Preparando o download…");
+  try {
+    const r = await galeria.pedirZip(albumId, ids);
+    baixandoAgora = true;
+    const a = el("a", { href: urlGaleria(r.url), download: "" });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => { baixandoAgora = false; }, 2000);
+    aviso(`Baixando ${r.arquivos} arquivo${r.arquivos > 1 ? "s" : ""} (${formatarTamanho(r.tamanho)}) em um arquivo .zip.`);
+  } catch (erro) {
+    aviso(erro.message, true);
+  } finally {
+    botao.disabled = ids ? !selecao.size : false;
+  }
+}
+
+async function excluirSelecionados() {
+  const ids = [...selecao];
+  if (!ids.length) return;
+  if (!confirm(`Excluir ${ids.length} foto(s)/vídeo(s) deste álbum? Isso não pode ser desfeito.`)) return;
+  const botao = $("#selecao-excluir");
+  botao.disabled = true;
+  let feitos = 0;
+  const falhas = [];
+  for (const id of ids) {
+    try {
+      await galeria.excluirMidia(id);
+      feitos++;
+      selecao.delete(id);
+      midias = midias.filter((x) => x.id !== id);
+      $("#selecao-contagem").textContent = `Excluindo… ${feitos} de ${ids.length}`;
+    } catch (erro) { falhas.push(erro.message); }
+  }
+  renderizar();
+  if (falhas.length) aviso(`${falhas.length} não puderam ser excluídos: ${falhas[0]}`, true);
+  else { aviso(`${feitos} excluído(s).`); sairSelecao(); }
+}
+
+function prepararSelecao() {
+  $("#album-selecionar").addEventListener("click", () => (selecionando ? sairSelecao() : entrarSelecao()));
+  $("#album-baixar-tudo").addEventListener("click", (e) => baixarZip(null, e.currentTarget));
+  $("#selecao-sair").addEventListener("click", sairSelecao);
+  $("#selecao-tudo").addEventListener("click", selecionarTudo);
+  $("#selecao-baixar").addEventListener("click", (e) => baixarZip([...selecao], e.currentTarget));
+  $("#selecao-excluir").addEventListener("click", excluirSelecionados);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && selecionando && $("#visualizador").classList.contains("hidden")) sairSelecao();
+  });
 }
 
 // ------------------------------------------------------------------ visualizador
@@ -408,6 +591,7 @@ function prepararEnvio() {
     atualizarPainel();
   });
   window.addEventListener("beforeunload", (e) => {
+    if (baixandoAgora) return;
     if (envios.some((x) => x.estado === "enviando" || x.estado === "fila")) { e.preventDefault(); e.returnValue = ""; }
   });
   window.addEventListener("online", () => {
@@ -421,6 +605,11 @@ function prepararEnvio() {
 function colocarIcones() {
   comIcone($(".album-voltar"), "arrow_back");
   comIcone($("#album-enviar"), "add_photo_alternate");
+  comIcone($("#album-selecionar"), "check_box");
+  comIcone($("#album-baixar-tudo"), "folder_zip");
+  comIcone($("#selecao-sair"), "close");
+  comIcone($("#selecao-baixar"), "download");
+  comIcone($("#selecao-excluir"), "delete");
   comIcone($("#envios-limpar"), "check_circle");
   comIcone($("#album-mais"), "add");
   comIcone($("#visualizador-baixar"), "download");
@@ -433,6 +622,7 @@ function colocarIcones() {
 
 document.addEventListener("DOMContentLoaded", () => {
   colocarIcones();
+  prepararSelecao();
   prepararVisualizador();
   prepararEnvio();
   $("#album-mais").addEventListener("click", async (e) => {

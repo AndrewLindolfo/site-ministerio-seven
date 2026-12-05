@@ -86,6 +86,8 @@
         <p id="album-resumo" class="album-resumo"></p>
       </div>
       <div class="album-acoes">
+        <button type="button" id="album-selecionar" class="button-outline hidden">Selecionar</button>
+        <button type="button" id="album-baixar-tudo" class="button-outline hidden">Baixar álbum</button>
         <button type="button" id="album-enviar" class="button-primary hidden">Enviar fotos e vídeos</button>
         <input type="file" id="album-arquivos" class="hidden" multiple accept="image/*,video/*,.heic,.heif,.mov,.mp4,.m4v" />
       </div>
@@ -100,11 +102,22 @@
       <ul id="envios-lista"></ul>
     </section>
 
+    <p id="album-aviso" class="album-aviso hidden" role="status" aria-live="polite"></p>
     <p id="album-status" class="album-status" role="status" aria-live="polite">Carregando…</p>
     <div id="album-grade" class="album-grade"></div>
     <div class="album-mais"><button type="button" id="album-mais" class="button-outline hidden">Carregar mais</button></div>
   </section>
 </main>
+
+<div id="selecao-barra" class="selecao-barra hidden" role="toolbar" aria-label="Fotos e vídeos selecionados">
+  <button type="button" id="selecao-sair" class="selecao-btn selecao-btn-icone" aria-label="Sair da seleção" title="Sair da seleção (Esc)"></button>
+  <strong id="selecao-contagem" class="selecao-contagem" aria-live="polite">0 selecionados</strong>
+  <div class="selecao-acoes">
+    <button type="button" id="selecao-tudo" class="selecao-btn">Selecionar tudo</button>
+    <button type="button" id="selecao-baixar" class="selecao-btn selecao-principal" disabled>Baixar</button>
+    <button type="button" id="selecao-excluir" class="selecao-btn perigo hidden" disabled>Excluir</button>
+  </div>
+</div>
 
 <div id="visualizador" class="visualizador hidden" role="dialog" aria-modal="true" aria-label="Visualizar foto ou vídeo">
   <div class="visualizador-topo">

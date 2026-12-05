@@ -58,7 +58,9 @@ export const galeria = {
   excluirAlbum: (id) => chamar(`/albuns/${encodeURIComponent(id)}`, { metodo: "DELETE" }),
   listarMidias: (id, cursor = "", limite = 60) =>
     chamar(`/albuns/${encodeURIComponent(id)}/midias?limite=${limite}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`),
-  excluirMidia: (id) => chamar(`/midias/${encodeURIComponent(id)}`, { metodo: "DELETE" })
+  excluirMidia: (id) => chamar(`/midias/${encodeURIComponent(id)}`, { metodo: "DELETE" }),
+  /** Pede um .zip (ids = null: álbum inteiro). Devolve { url, arquivos, tamanho }. */
+  pedirZip: (id, ids = null) => chamar(`/albuns/${encodeURIComponent(id)}/zip`, { metodo: "POST", corpo: ids ? { ids } : {} })
 };
 
 export function formatarDuracao(segundos) {

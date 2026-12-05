@@ -14,9 +14,12 @@
 .hidden{ display:none !important; }
 
 /* grade */
-.album-grade{ display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:10px; margin-top:12px; }
+/* grade "justificada" (estilo Google Fotos): cada linha com a mesma altura e cada item
+   com largura proporcional à foto (--r = largura/altura, vem do JS). */
+.album-grade{ --altura-linha:170px; display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+.album-grade::after{ content:""; flex-grow:1000000; } /* não estica a última linha */
 .album-item{
-  position:relative; aspect-ratio:1; border-radius:14px; overflow:hidden; padding:0;
+  position:relative; --r:1; flex:var(--r) 1 calc(var(--r) * var(--altura-linha)); aspect-ratio:var(--r); min-width:0; border-radius:10px; overflow:hidden; padding:0;
   border:1px solid var(--border,#222); background:var(--surface-2,#20202a); color:inherit; cursor:pointer;
   display:grid; place-items:center;
 }
@@ -28,7 +31,8 @@
   background:rgba(0,0,0,.7); color:#fff; font-size:.8rem; font-weight:600;
 }
 .album-item-falta{ font-size:2rem; }
-.album-item.processando, .album-item.falhou{ cursor:default; align-content:center; gap:6px; padding:10px; text-align:center; }
+/* quadradinhos de "na fila"/"falhou": tamanho fixo da linha, sem esticar */
+.album-item.processando, .album-item.falhou{ flex:0 0 var(--altura-linha); cursor:default; align-content:center; gap:6px; padding:10px; text-align:center; }
 .album-item.processando small, .album-item.falhou small{ color:var(--muted,#8f93a3); font-size:.8rem; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
 .album-item-nome{ white-space:nowrap; }
 .album-item.falhou{ border-color:rgba(255,107,107,.4); }
@@ -77,8 +81,8 @@ body.visualizador-aberto{ overflow:hidden; }
 .visualizador-seta.direita{ right:8px; }
 
 @media (max-width: 700px){
-  .album-grade{ grid-template-columns:repeat(3, 1fr); gap:4px; }
-  .album-item{ border-radius:8px; }
+  .album-grade{ --altura-linha:104px; gap:3px; }
+  .album-item{ border-radius:6px; }
   .album-acoes, .album-acoes .button-primary{ width:100%; }
   .visualizador-palco{ padding:0 0 12px; }
   .visualizador-seta{ top:auto; bottom:14px; transform:none; }

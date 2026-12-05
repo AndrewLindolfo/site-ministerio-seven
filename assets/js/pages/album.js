@@ -137,12 +137,61 @@ function renderizar() {
 
   const grade = $("#album-grade");
   grade.replaceChildren(...midias.map((m) => itemGrade(m, prontas)));
+  justificar();
   $("#album-mais").classList.toggle("hidden", !cursor);
   $("#album-selecionar").classList.toggle("hidden", !prontas.length);
   $("#album-baixar-tudo").classList.toggle("hidden", !prontas.length);
   for (const id of [...selecao]) if (!prontas.some((m) => m.id === id)) selecao.delete(id);
   atualizarSelecao();
   if (pendentes) agendarAtualizacao();
+}
+
+/** Largura/altura da mídia, limitada para panoramas e fotos muito compridas não dominarem a linha. */
+function proporcao(m) {
+  const r = Number(m?.largura) / Number(m?.altura);
+  if (!Number.isFinite(r) || r <= 0) return 1;
+  return Math.round(Math.min(2.4, Math.max(0.5, r)) * 1000) / 1000;
+}
+
+/**
+ * Grade "justificada" (como no Google Fotos): junta itens numa linha até a altura dela chegar
+ * perto da altura alvo (--altura-linha do CSS) e dá a cada item a largura do seu formato.
+ * Sem JS, o CSS (flex) já mostra uma versão aproximada e reserva o espaço.
+ */
+function justificar() {
+  const grade = $("#album-grade");
+  const largura = Math.floor(grade.getBoundingClientRect().width) - 1;
+  if (largura <= 0) return;
+  const estilo = getComputedStyle(grade);
+  const alvo = parseFloat(estilo.getPropertyValue("--altura-linha")) || 170;
+  const espaco = parseFloat(estilo.columnGap) || 0;
+  const alturaDe = (soma, n) => (largura - espaco * (n - 1)) / soma;
+  const aplicar = (linha, altura) => {
+    for (const [item, r] of linha) {
+      item.style.flex = "0 0 auto";
+      item.style.width = `${Math.floor(r * altura * 100) / 100}px`;
+      item.style.height = `${Math.floor(altura * 100) / 100}px`;
+    }
+  };
+  let linha = [], soma = 0;
+  for (const item of grade.querySelectorAll(":scope > .album-item")) {
+    const r = parseFloat(item.style.getPropertyValue("--r")) || 1;
+    const antes = linha.length ? alturaDe(soma, linha.length) : Infinity;
+    const depois = alturaDe(soma + r, linha.length + 1);
+    if (depois > alvo) { linha.push([item, r]); soma += r; continue; }
+    // passou do ponto: fecha a linha com ou sem este item, o que ficar mais perto da altura alvo
+    if (linha.length && antes - alvo < alvo - depois) { aplicar(linha, antes); linha = [[item, r]]; soma = r; }
+    else { linha.push([item, r]); aplicar(linha, depois); linha = []; soma = 0; }
+  }
+  if (linha.length) aplicar(linha, Math.min(alvo, alturaDe(soma, linha.length))); // última linha: não estica
+}
+
+let larguraGrade = 0;
+function observarGrade() {
+  new ResizeObserver(([e]) => {
+    const w = Math.round(e.contentRect.width);
+    if (w !== larguraGrade) { larguraGrade = w; justificar(); }
+  }).observe($("#album-grade"));
 }
 
 function itemGrade(m, prontas) {
@@ -157,7 +206,7 @@ function itemGrade(m, prontas) {
       m.tipo === "VIDEO" ? el("span", { class: "album-item-selo", text: formatarDuracao(m.duracao) }) : null);
     const marca = el("button", { type: "button", class: "album-item-marca", "aria-pressed": String(marcado), "aria-label": `Selecionar ${m.nome}`, title: "Selecionar" },
       icone(marcado ? "check_circle_cheio" : "radio_button_unchecked"));
-    const item = el("div", { class: `album-item ${m.tipo === "VIDEO" ? "video" : "foto"}${marcado ? " marcado" : ""}`, "data-id": m.id }, abrir, marca);
+    const item = el("div", { class: `album-item ${m.tipo === "VIDEO" ? "video" : "foto"}${marcado ? " marcado" : ""}`, "data-id": m.id, style: `--r:${proporcao(m)}` }, abrir, marca);
     prepararToque(item, m);
     abrir.addEventListener("click", (e) => {
       if (acabouDeSegurar(item)) return;
@@ -628,6 +677,7 @@ document.addEventListener("DOMContentLoaded", () => {
   prepararSelecao();
   prepararVisualizador();
   prepararEnvio();
+  observarGrade();
   $("#album-mais").addEventListener("click", async (e) => {
     const botao = e.currentTarget;
     e.currentTarget.disabled = true;

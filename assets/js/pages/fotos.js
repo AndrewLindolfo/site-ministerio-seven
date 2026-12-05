@@ -1,5 +1,5 @@
 import { listAlbuns } from "../services/albuns-service.js";
-import { galeria, observarLogin, urlGaleria } from "../services/galeria-service.js";
+import { galeria, observarLogin, urlGaleria, formatarData } from "../services/galeria-service.js";
 import { icone } from "../icones-galeria.js";
 
 let googleAlbuns = null;
@@ -12,7 +12,7 @@ function setMessage(grid, message) {
   grid.appendChild(text);
 }
 
-function card({ href, externo, capa, titulo, selo, detalhe }) {
+function card({ href, externo, capa, titulo, data, selo, detalhe }) {
   const link = document.createElement("a");
   link.className = "destaque-box";
   link.href = href;
@@ -36,6 +36,12 @@ function card({ href, externo, capa, titulo, selo, detalhe }) {
   const title = document.createElement("strong");
   title.textContent = titulo;
   link.appendChild(title);
+  if (data) {
+    const d = document.createElement("span");
+    d.className = "destaque-box-data";
+    d.append(icone("calendar_month"), data);
+    link.appendChild(d);
+  }
   if (detalhe || selo) {
     const info = document.createElement("span");
     info.className = "destaque-box-info";
@@ -65,6 +71,7 @@ function renderAlbuns(grid, seven = [], google = []) {
       href: `album.html?id=${encodeURIComponent(a.id)}`,
       capa: a.capaUrl ? urlGaleria(a.capaUrl) : "",
       titulo: a.titulo,
+      data: formatarData(a.dataEvento),
       selo: a.visivelPublico ? "" : "Só integrantes",
       detalhe: partes.join(" · ")
     }));

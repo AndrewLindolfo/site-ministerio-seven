@@ -201,3 +201,7 @@ body.visualizador-aberto{ overflow:hidden; }
   .selecao-btn .icone{ width:24px; height:24px; }
   .selecao-principal{ border-radius:50%; }
 }
+
+/* data do álbum */
+.album-data{ display:inline-flex; align-items:center; gap:6px; margin:6px 0 0; color:var(--text-soft,#c7c8cf); font-weight:600; }
+.album-data .icone{ width:20px; height:20px; color:var(--primary,#f90101); }

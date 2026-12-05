@@ -1,5 +1,5 @@
 // Página de um Álbum Seven: grade de miniaturas, visualizador e envio (só integrantes/ADM).
-import { galeria, tokenAtual, observarLogin, urlGaleria, formatarDuracao, formatarTamanho, GALERIA_API } from "../services/galeria-service.js";
+import { galeria, tokenAtual, observarLogin, urlGaleria, formatarDuracao, formatarTamanho, formatarData, GALERIA_API } from "../services/galeria-service.js";
 import { icone, comIcone } from "../icones-galeria.js";
 
 const $ = (s) => document.querySelector(s);
@@ -70,6 +70,9 @@ async function carregarTudo() {
   $("#album-titulo").textContent = album.titulo;
   document.title = `${album.titulo} | Ministério Seven`;
   $("#album-descricao").textContent = album.descricao || "";
+  const data = formatarData(album.dataEvento);
+  comIcone($("#album-data"), "calendar_month", data);
+  $("#album-data").classList.toggle("hidden", !data);
   $("#album-enviar").classList.toggle("hidden", !eu.permissoes?.enviar);
   await carregarPagina(minha);
 }

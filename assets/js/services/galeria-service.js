@@ -69,6 +69,13 @@ export function formatarDuracao(segundos) {
   return h ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${m}:${String(r).padStart(2, "0")}`;
 }
 
+/** "2026-12-14" -> "14 de dezembro de 2026" (sem data: ""). */
+export function formatarData(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+  if (!m) return "";
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
+}
+
 export function formatarTamanho(bytes) {
   const n = Number(bytes) || 0;
   if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toFixed(1).replace(".", ",")} GB`;

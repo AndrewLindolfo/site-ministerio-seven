@@ -4,7 +4,7 @@ import { hasPermission } from "../services/admin-permissions-service.js";
 import { listAlbuns, saveAlbum, removeAlbum } from "../services/albuns-service.js";
 import { isGoogleDriveFileUrl, isGooglePhotosShortUrl } from "../utils/google-drive-links.js";
 import { recordAdminActivity } from "../services/admin-activity-service.js";
-import { galeria, urlGaleria } from "../services/galeria-service.js";
+import { galeria, urlGaleria, formatarData } from "../services/galeria-service.js";
 import { icone, comIcone } from "../icones-galeria.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -227,6 +227,7 @@ function ensureSevenModal() {
   const form = el("form", { id: "seven-form", class: "admin-modal-form", onsubmit: onSubmitSeven },
     el("label", {}, el("span", { text: "Nome do álbum" }), el("input", { type: "text", id: "seven-title", maxlength: "200", required: true })),
     el("label", {}, el("span", { text: "Descrição (opcional)" }), el("textarea", { id: "seven-description", maxlength: "1000", rows: "3" })),
+    el("label", {}, el("span", { text: "Data do evento (opcional)" }), el("input", { type: "date", id: "seven-date", min: "1990-01-01", max: "2100-12-31" })),
     el("label", { class: "seven-check" }, el("input", { type: "checkbox", id: "seven-public" }),
       el("span", { text: "Visível ao público (desmarcado: só integrantes veem)" })),
     el("div", { class: "admin-modal-actions" },
@@ -249,6 +250,7 @@ function openSevenModal(item = null) {
   $("#seven-modal-title").textContent = item ? "Editar Álbum Seven" : "Novo Álbum Seven";
   $("#seven-title").value = item?.titulo || "";
   $("#seven-description").value = item?.descricao || "";
+  $("#seven-date").value = item?.dataEvento || "";
   $("#seven-public").checked = item ? item.visivelPublico : false;
   openModal("#seven-modal");
   $("#seven-title").focus();
@@ -259,6 +261,7 @@ async function onSubmitSeven(event) {
   const dados = {
     titulo: $("#seven-title").value.trim(),
     descricao: $("#seven-description").value.trim(),
+    dataEvento: $("#seven-date").value || null,
     visivelPublico: $("#seven-public").checked
   };
   const botao = $("#seven-save");
@@ -283,7 +286,8 @@ function buildSevenCard(album) {
   const capa = album.capaUrl
     ? el("img", { src: urlGaleria(album.capaUrl), alt: "", loading: "lazy", class: "seven-admin-cover" })
     : el("div", { class: "seven-admin-cover seven-admin-cover-empty" }, icone("photo_camera"));
-  const contagem = `${album.fotos} foto(s) · ${album.videos} vídeo(s)`;
+  const data = formatarData(album.dataEvento);
+  const contagem = `${data ? `${data} · ` : ""}${album.fotos} foto(s) · ${album.videos} vídeo(s)`;
   const details = el("div", { class: "seven-admin-details" },
     el("strong", { text: album.titulo }),
     album.descricao ? el("p", { text: album.descricao }) : null,

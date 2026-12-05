@@ -94,3 +94,7 @@
 .destaque-box-vazio .icone{ width:56px; height:56px; opacity:.55; }
 .selo-integrantes{ display:inline-flex; align-items:center; gap:4px; }
 .selo-integrantes .icone{ width:14px; height:14px; }
+
+/* data do álbum */
+.destaque-box-data{ display:flex; justify-content:center; align-items:center; gap:5px; margin-top:-10px; padding:0 14px 12px; font-size:.86rem; color:var(--text-soft,#c7c8cf); }
+.destaque-box-data .icone{ width:16px; height:16px; color:var(--primary,#f90101); }

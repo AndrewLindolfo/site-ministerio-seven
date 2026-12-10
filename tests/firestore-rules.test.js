@@ -960,3 +960,121 @@ describe("administrative authorization", () => {
     await assertFails(setDoc(doc(db, "activity_logs", "spoofed"), { ...log, userUid: "other" }));
   });
 });
+
+describe("pessoas cadastradas", () => {
+  const visitor = { uid: "visitor-uid", email: "visitor@example.com", email_verified: true };
+  const viewerAdmin = { uid: "people-viewer-uid", email: "people-viewer@example.com", email_verified: true };
+  const blockerAdmin = { uid: "blocker-uid", email: "blocker@example.com", email_verified: true };
+
+  function profile(auth, overrides = {}) {
+    return {
+      firstName: "Pessoa",
+      lastName: "Teste",
+      displayName: "Pessoa Teste",
+      email: auth.email,
+      phone: "",
+      photoURL: "",
+      provider: "google",
+      createdAt: serverTimestamp(),
+      lastLoginAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      ...overrides
+    };
+  }
+
+  function block(uid, actor, overrides = {}) {
+    return {
+      uid,
+      email: "visitor@example.com",
+      name: "Pessoa Teste",
+      blockedAt: serverTimestamp(),
+      blockedByUid: actor.uid,
+      blockedByEmail: actor.email,
+      ...overrides
+    };
+  }
+
+  async function seedPeopleAdmins() {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      const basePermissions = { musicas: { create: false, edit: false, delete: false } };
+      await setDoc(doc(db, "admins", `email_${viewerAdmin.email}`), {
+        name: "Leitor", email: viewerAdmin.email, uid: viewerAdmin.uid, active: true, pendingUid: false,
+        permissions: { ...basePermissions, pessoas: { view: true, block: false } }
+      });
+      await setDoc(doc(db, "admins", `email_${blockerAdmin.email}`), {
+        name: "Bloqueador", email: blockerAdmin.email, uid: blockerAdmin.uid, active: true, pendingUid: false,
+        permissions: { ...basePermissions, pessoas: { view: true, block: true } }
+      });
+    });
+  }
+
+  test("each person creates and refreshes only their own record", async () => {
+    const db = testEnv.authenticatedContext(visitor.uid, token(visitor)).firestore();
+    await assertSucceeds(setDoc(doc(db, "usuariosPublicos", visitor.uid), profile(visitor)));
+    await assertSucceeds(setDoc(doc(db, "usuariosPublicos", visitor.uid), {
+      lastLoginAt: serverTimestamp(), updatedAt: serverTimestamp()
+    }, { merge: true }));
+    await assertFails(setDoc(doc(db, "usuariosPublicos", visitor.uid), {
+      createdAt: new Date("2020-01-01"), updatedAt: serverTimestamp()
+    }, { merge: true }));
+    await assertFails(setDoc(doc(db, "usuariosPublicos", "someone-else"), profile(visitor)));
+    await assertFails(setDoc(doc(db, "usuariosPublicos", visitor.uid), { ...profile(visitor), role: "admin" }));
+  });
+
+  test("older records without createdAt can receive it once", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "usuariosPublicos", visitor.uid), {
+        firstName: "Antiga", lastName: "Ficha", displayName: "Antiga Ficha", email: visitor.email,
+        phone: "", photoURL: "", updatedAt: new Date("2026-01-01")
+      });
+    });
+    const db = testEnv.authenticatedContext(visitor.uid, token(visitor)).firestore();
+    await assertSucceeds(setDoc(doc(db, "usuariosPublicos", visitor.uid), {
+      provider: "password", createdAt: serverTimestamp(), lastLoginAt: serverTimestamp(), updatedAt: serverTimestamp()
+    }, { merge: true }));
+  });
+
+  test("only ADMs with pessoas.view can list people", async () => {
+    await seedPeopleAdmins();
+    const visitorDb = testEnv.authenticatedContext(visitor.uid, token(visitor)).firestore();
+    await assertSucceeds(setDoc(doc(visitorDb, "usuariosPublicos", visitor.uid), profile(visitor)));
+
+    await assertFails(getDocs(collection(visitorDb, "usuariosPublicos")));
+    const editorDb = testEnv.authenticatedContext(editorAuth.uid, token(editorAuth)).firestore();
+    await assertFails(getDocs(collection(editorDb, "usuariosPublicos")));
+
+    const viewerDb = testEnv.authenticatedContext(viewerAdmin.uid, token(viewerAdmin)).firestore();
+    await assertSucceeds(getDocs(collection(viewerDb, "usuariosPublicos")));
+    await assertSucceeds(getDocs(collection(viewerDb, "usuariosBloqueados")));
+    await assertSucceeds(getDocs(collection(viewerDb, "admins")));
+    await assertSucceeds(getDocs(collection(viewerDb, "integrantes")));
+
+    const primaryDb = testEnv.authenticatedContext(primaryAuth.uid, token(primaryAuth)).firestore();
+    await assertSucceeds(getDocs(collection(primaryDb, "usuariosPublicos")));
+  });
+
+  test("blocking needs pessoas.block and stops the person's own writes", async () => {
+    await seedPeopleAdmins();
+    const visitorDb = testEnv.authenticatedContext(visitor.uid, token(visitor)).firestore();
+    await assertSucceeds(setDoc(doc(visitorDb, "usuariosPublicos", visitor.uid), profile(visitor)));
+
+    const viewerDb = testEnv.authenticatedContext(viewerAdmin.uid, token(viewerAdmin)).firestore();
+    await assertFails(setDoc(doc(viewerDb, "usuariosBloqueados", visitor.uid), block(visitor.uid, viewerAdmin)));
+
+    const blockerDb = testEnv.authenticatedContext(blockerAdmin.uid, token(blockerAdmin)).firestore();
+    await assertFails(setDoc(doc(blockerDb, "usuariosBloqueados", visitor.uid), block(visitor.uid, viewerAdmin)));
+    await assertFails(setDoc(doc(blockerDb, "usuariosBloqueados", primaryAuth.uid), block(primaryAuth.uid, blockerAdmin)));
+    await assertFails(setDoc(doc(blockerDb, "usuariosBloqueados", blockerAdmin.uid), block(blockerAdmin.uid, blockerAdmin)));
+    await assertSucceeds(setDoc(doc(blockerDb, "usuariosBloqueados", visitor.uid), block(visitor.uid, blockerAdmin)));
+
+    await assertSucceeds(getDoc(doc(visitorDb, "usuariosBloqueados", visitor.uid)));
+    await assertFails(setDoc(doc(visitorDb, "usuariosBloqueados", visitor.uid), block(visitor.uid, visitor)));
+    await assertFails(updateDoc(doc(visitorDb, "usuariosPublicos", visitor.uid), { lastLoginAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(visitorDb, "bibliotecasUsuarios", visitor.uid), { favorites: [], playlists: [] }));
+
+    await assertFails(deleteDoc(doc(viewerDb, "usuariosBloqueados", visitor.uid)));
+    await assertSucceeds(deleteDoc(doc(blockerDb, "usuariosBloqueados", visitor.uid)));
+    await assertSucceeds(updateDoc(doc(visitorDb, "usuariosPublicos", visitor.uid), { lastLoginAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+  });
+});

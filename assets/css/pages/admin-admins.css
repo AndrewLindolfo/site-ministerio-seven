@@ -111,3 +111,8 @@
 .admin-form-status.error {
   color: var(--danger, #ff6b6b);
 }
+
+#admin-prefill-note,
+#member-prefill-note{
+  margin-bottom:16px;
+}

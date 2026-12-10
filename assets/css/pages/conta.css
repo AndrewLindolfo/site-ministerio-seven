@@ -52,3 +52,36 @@
   display:flex;
   justify-content:flex-start;
 }
+
+.account-notice{
+  margin-bottom:18px;
+  padding:14px 16px;
+  border-radius:18px;
+  border:1px solid var(--border);
+  background:rgba(255,255,255,.04);
+}
+
+.account-notice strong{
+  display:block;
+  margin-bottom:6px;
+}
+
+.account-notice p{
+  margin:0 0 10px;
+  color:var(--text-soft);
+}
+
+.account-notice p:last-child{
+  margin-bottom:0;
+}
+
+.account-notice--warning{
+  border-color:#d9a400;
+  background:rgba(217,164,0,.08);
+}
+
+.account-form-error{
+  min-height:1.2em;
+  margin:0;
+  color:var(--danger, #ff6b6b);
+}

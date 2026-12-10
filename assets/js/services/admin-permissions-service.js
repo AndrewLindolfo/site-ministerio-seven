@@ -29,7 +29,8 @@ export const DEFAULT_PERMISSIONS = {
   },
   ensaios: { create: false, edit: false, delete: false },
   tutoriais: { create: false, edit: false, delete: false },
-  logs: { view: false }
+  logs: { view: false },
+  pessoas: { view: false, block: false }
 };
 
 export function cloneDefaultPermissions() {
@@ -107,6 +108,8 @@ export function canAccessAdminPage(admin, pageKey = "") {
       return true;
     case "logs":
       return hasPermission(admin, "logs", "view");
+    case "pessoas":
+      return hasPermission(admin, "pessoas", "view");
     case "admins":
     case "integrantes":
     case "aplicativo":

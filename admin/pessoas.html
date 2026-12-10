@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Pessoas cadastradas | Admin Seven</title>
+  <link rel="stylesheet" href="../assets/css/main.css" />
+  <link rel="stylesheet" href="../assets/css/theme.css" />
+  <link rel="stylesheet" href="../assets/css/layout.css" />
+  <link rel="stylesheet" href="../assets/css/animations.css" />
+  <link rel="stylesheet" href="../assets/css/responsive.css" />
+  <link rel="stylesheet" href="../assets/css/admin.css" />
+  <link rel="stylesheet" href="../assets/css/pages/admin-admins.css" />
+  <link rel="stylesheet" href="../assets/css/pages/admin-pessoas.css" />
+</head>
+<body>
+<header class="admin-topbar"><div class="container admin-topbar-inner">
+  <a href="./index.html" class="admin-brand" aria-label="Voltar ao painel"><img src="../assets/img/v7/icon_120.png" alt="V7" class="admin-v7" /><strong>Área de Administração</strong></a>
+  <div class="header-actions"><button type="button" id="theme-toggle" aria-label="Alternar tema">🌙</button><div class="admin-account"><button type="button" id="admin-account-toggle">Conta</button><div id="admin-account-menu" class="admin-account-menu hidden"><img id="admin-user-photo" src="../assets/img/v7/icon_120.png" alt="Conta" class="admin-user-photo" /><p id="admin-user-email"></p><button type="button" id="admin-logout-button">Sair</button></div></div></div>
+</div></header>
+
+<main class="admin-section-page"><section class="container">
+  <a href="./index.html" class="admin-back-link">← Voltar ao painel</a>
+  <h1>Pessoas cadastradas</h1>
+  <p class="admin-intro">Todas as pessoas que já entraram no site, pelo Google ou por e-mail e senha.</p>
+
+  <div class="people-toolbar">
+    <label class="people-search">
+      <span class="sr-only">Buscar</span>
+      <input type="search" id="people-search" placeholder="Buscar por nome ou e-mail" autocomplete="off" />
+    </label>
+    <label class="people-filter">
+      <span class="sr-only">Filtrar</span>
+      <select id="people-filter">
+        <option value="todos">Todos</option>
+        <option value="google">Entraram pelo Google</option>
+        <option value="password">Entraram por e-mail e senha</option>
+        <option value="integrantes">Integrantes</option>
+        <option value="adms">ADMs</option>
+        <option value="sem-cargo">Nem integrante nem ADM</option>
+        <option value="nome-incompleto">Nome incompleto</option>
+        <option value="bloqueados">Bloqueados</option>
+      </select>
+    </label>
+  </div>
+
+  <p id="people-status" class="admin-form-status" role="status" aria-live="polite"></p>
+  <div id="people-list" class="people-list"></div>
+</section></main>
+
+<div id="global-loading" class="global-loading hidden" aria-hidden="true"><div class="spinner"></div></div>
+<script type="module" src="../assets/js/app.js"></script>
+<script type="module" src="../assets/js/auth-guard.js"></script>
+<script type="module" src="../assets/js/pages/admin-pessoas.js"></script>
+</body>
+</html>

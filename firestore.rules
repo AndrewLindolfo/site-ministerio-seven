@@ -13,6 +13,9 @@ service cloud.firestore {
     // config/site is public configuration; config/appAndroid contains only the
     // current public Android release metadata (no personal data). Hidden releases
     // are readable only by an administrator. activity_logs is an append-only audit log.
+    // usuariosPublicos also works as the registry of everyone who signed in
+    // (provider, createdAt, lastLoginAt); ADMs with pessoas.view can list it.
+    // usuariosBloqueados/{uid} marks people blocked by ADMs with pessoas.block.
 
     function signedIn() {
       return request.auth != null;
@@ -24,6 +27,14 @@ service cloud.firestore {
 
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function blockedPath(userId) {
+      return /databases/$(database)/documents/usuariosBloqueados/$(userId);
+    }
+
+    function notBlocked(userId) {
+      return !exists(blockedPath(userId));
     }
 
     function uidUnchanged() {
@@ -192,6 +203,37 @@ service cloud.firestore {
     function validMemberAdminWrite(data) {
       return validMember(data)
         && data.permissions.keys().hasAll(['ensaios', 'tutoriais']);
+    }
+
+    function validPublicProfileFields(data) {
+      return data.keys().hasOnly([
+          'firstName', 'lastName', 'displayName', 'email', 'phone', 'photoURL', 'updatedAt',
+          'provider', 'createdAt', 'lastLoginAt'
+        ])
+        && data.keys().hasAll([
+          'firstName', 'lastName', 'displayName', 'email', 'phone', 'photoURL', 'updatedAt'
+        ])
+        && data.firstName is string && data.firstName.size() <= 80
+        && data.lastName is string && data.lastName.size() <= 120
+        && data.displayName is string && data.displayName.size() <= 200
+        && data.email == request.auth.token.email
+        && data.phone is string && data.phone.size() <= 30
+        && data.photoURL is string && data.photoURL.size() <= 2000
+        && (!('provider' in data) || (data.provider is string && data.provider.size() <= 40))
+        && data.updatedAt == request.time;
+    }
+
+    function validBlock(userId, data) {
+      return data.keys().hasOnly(['uid', 'email', 'name', 'blockedAt', 'blockedByUid', 'blockedByEmail'])
+        && data.keys().hasAll(['uid', 'email', 'name', 'blockedAt', 'blockedByUid', 'blockedByEmail'])
+        && data.uid == userId
+        && data.email is string && data.email.size() <= 254
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.blockedAt == request.time
+        && data.blockedByUid == request.auth.uid
+        && data.blockedByEmail == request.auth.token.email
+        && userId != request.auth.uid
+        && get(primaryPath()).data.get('uid', '') != userId;
     }
 
     function validAuditFields(data) {
@@ -548,14 +590,14 @@ service cloud.firestore {
       allow get: if isPrimary()
         || (verifiedEmail() && adminId == secondaryId())
         || (adminId == 'master' && isOwnPendingAdmin(adminId));
-      allow list: if isPrimary();
+      allow list: if isPrimary() || hasPermission('pessoas', 'view');
       allow create, delete: if isPrimary();
       allow update: if (isPrimary() && uidNotModified()) || isValidUidBinding(adminId);
     }
 
     match /integrantes/{memberDocumentId} {
       allow get: if isPrimary() || (verifiedEmail() && memberDocumentId == memberId());
-      allow list: if isPrimary();
+      allow list: if isPrimary() || hasPermission('pessoas', 'view');
       allow create: if isPrimary()
         && memberDocumentId == 'email_' + request.resource.data.email
         && validMemberAdminWrite(request.resource.data);
@@ -731,28 +773,35 @@ service cloud.firestore {
     }
 
     match /usuariosPublicos/{userId} {
-      allow get: if isOwner(userId);
-      allow list, delete: if false;
-      allow create, update: if isOwner(userId)
-        && request.resource.data.keys().hasOnly([
-          'firstName', 'lastName', 'displayName', 'email', 'phone', 'photoURL', 'updatedAt'
-        ])
-        && request.resource.data.keys().hasAll([
-          'firstName', 'lastName', 'displayName', 'email', 'phone', 'photoURL', 'updatedAt'
-        ])
-        && request.resource.data.firstName is string && request.resource.data.firstName.size() <= 80
-        && request.resource.data.lastName is string && request.resource.data.lastName.size() <= 120
-        && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 200
-        && request.resource.data.email == request.auth.token.email
-        && request.resource.data.phone is string && request.resource.data.phone.size() <= 30
-        && request.resource.data.photoURL is string && request.resource.data.photoURL.size() <= 2000
-        && request.resource.data.updatedAt == request.time;
+      allow get: if isOwner(userId) || hasPermission('pessoas', 'view');
+      allow list: if hasPermission('pessoas', 'view');
+      allow delete: if false;
+      allow create: if isOwner(userId)
+        && notBlocked(userId)
+        && validPublicProfileFields(request.resource.data)
+        && (!('createdAt' in request.resource.data) || request.resource.data.createdAt == request.time)
+        && (!('lastLoginAt' in request.resource.data) || request.resource.data.lastLoginAt == request.time);
+      allow update: if isOwner(userId)
+        && notBlocked(userId)
+        && validPublicProfileFields(request.resource.data)
+        && (request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null)
+          || (!('createdAt' in resource.data) && request.resource.data.createdAt == request.time))
+        && (request.resource.data.get('lastLoginAt', null) == resource.data.get('lastLoginAt', null)
+          || request.resource.data.get('lastLoginAt', null) == request.time);
+    }
+
+    match /usuariosBloqueados/{userId} {
+      allow get: if isOwner(userId) || hasPermission('pessoas', 'view');
+      allow list: if hasPermission('pessoas', 'view');
+      allow create, update: if hasPermission('pessoas', 'block') && validBlock(userId, request.resource.data);
+      allow delete: if hasPermission('pessoas', 'block');
     }
 
     match /bibliotecasUsuarios/{userId} {
       allow get: if isOwner(userId);
       allow list, delete: if false;
       allow create, update: if isOwner(userId)
+        && notBlocked(userId)
         && request.resource.data.keys().hasOnly(['favorites', 'playlists'])
         && request.resource.data.keys().hasAll(['favorites', 'playlists'])
         && request.resource.data.favorites is list

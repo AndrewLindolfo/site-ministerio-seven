@@ -1,0 +1,140 @@
+.people-toolbar{
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  margin:8px 0 14px;
+}
+
+.people-search{
+  flex:1 1 260px;
+}
+
+.people-search input,
+.people-filter select{
+  width:100%;
+  min-height:44px;
+  padding:0 14px;
+  border-radius:14px;
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--text);
+}
+
+.people-filter{
+  flex:0 1 260px;
+}
+
+.people-list{
+  display:grid;
+  gap:12px;
+}
+
+.people-card{
+  flex-wrap:nowrap;
+  align-items:flex-start;
+  position:relative;
+}
+
+.people-card.is-blocked{
+  opacity:.75;
+  border-style:dashed;
+}
+
+.people-photo{
+  width:48px;
+  height:48px;
+  border-radius:50%;
+  object-fit:cover;
+  flex:0 0 48px;
+  border:1px solid var(--border);
+}
+
+.people-info{
+  flex:1 1 auto;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+
+.people-noname{
+  color:var(--text-soft);
+}
+
+.people-meta{
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px 16px;
+  margin:6px 0 0;
+  font-size:.88rem;
+  color:var(--text-soft);
+}
+
+.people-tag--adm{ border-color:#6c8cff; }
+.people-tag--integrante{ border-color:#38b27a; }
+.people-tag--bloqueado{ border-color:var(--danger, #ff6b6b); color:var(--danger, #ff6b6b); }
+.people-tag--aviso{ border-color:#d9a400; }
+
+.people-menu{
+  position:relative;
+  flex:0 0 auto;
+}
+
+.people-menu-toggle{
+  width:40px;
+  height:40px;
+  border-radius:12px;
+  border:1px solid var(--border);
+  background:transparent;
+  color:var(--text);
+  font-size:1.3rem;
+  line-height:1;
+  cursor:pointer;
+}
+
+.people-menu-toggle:hover,
+.people-menu-toggle[aria-expanded="true"]{
+  background:rgba(255,255,255,.06);
+}
+
+.people-menu-list{
+  position:absolute;
+  right:0;
+  top:calc(100% + 6px);
+  z-index:20;
+  min-width:240px;
+  display:grid;
+  padding:6px;
+  border-radius:14px;
+  border:1px solid var(--border);
+  background:var(--surface);
+  box-shadow:var(--shadow);
+}
+
+.people-menu-list.hidden{
+  display:none;
+}
+
+.people-menu-list button{
+  text-align:left;
+  padding:10px 12px;
+  border:0;
+  border-radius:10px;
+  background:transparent;
+  color:var(--text);
+  cursor:pointer;
+  font:inherit;
+}
+
+.people-menu-list button:hover,
+.people-menu-list button:focus-visible{
+  background:rgba(255,255,255,.06);
+}
+
+.people-menu-list button.is-danger{
+  color:var(--danger, #ff6b6b);
+}
+
+[data-theme="light"] .people-menu-toggle:hover,
+[data-theme="light"] .people-menu-list button:hover,
+[data-theme="light"] .people-menu-list button:focus-visible{
+  background:rgba(0,0,0,.05);
+}

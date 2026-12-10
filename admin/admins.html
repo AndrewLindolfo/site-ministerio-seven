@@ -47,6 +47,11 @@
     <h1>Cadastro de ADMs</h1>
     <p class="admin-intro">Cadastre administradores secundários e defina permissões por módulo.</p>
 
+    <div id="admin-prefill-note" class="admin-note-box hidden">
+      <strong>Vindo de Pessoas cadastradas</strong>
+      <p><span id="admin-prefill-text">Nome e e-mail já foram preenchidos.</span> Marque as permissões e salve. <a href="./pessoas.html">Voltar para Pessoas cadastradas</a></p>
+    </div>
+
     <form id="admin-admin-form" class="admin-form admin-admin-form">
       <input type="hidden" id="admin-secondary-id" />
       <div class="admin-grid-two">
@@ -109,6 +114,10 @@
         <section class="admin-permission-card">
           <h3>Log de atividades</h3>
           <div class="admin-permission-items" data-module="logs"></div>
+        </section>
+        <section class="admin-permission-card">
+          <h3>Pessoas cadastradas</h3>
+          <div class="admin-permission-items" data-module="pessoas"></div>
         </section>
       </div>
 

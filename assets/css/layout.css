@@ -1120,3 +1120,134 @@ html[data-theme="light"] .admin-topbar{
     display: none;
   }
 }
+
+/* Login por e-mail e senha no modal público */
+.public-auth-modal__panel{
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+
+.public-auth-modal__google-btn{
+  width: 100%;
+}
+
+.public-auth-modal__divider{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 12px;
+  color: var(--text-soft);
+  font-size: .88rem;
+}
+
+.public-auth-modal__divider::before,
+.public-auth-modal__divider::after{
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(255,255,255,.10);
+}
+
+.public-auth-modal__tabs{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.08);
+}
+
+.public-auth-modal__tabs button{
+  min-height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.public-auth-modal__tabs button.is-active{
+  background: rgba(255,255,255,.08);
+  color: var(--text);
+}
+
+.public-auth-modal__form{
+  display: grid;
+  gap: 10px;
+}
+
+.public-auth-modal__form label{
+  display: grid;
+  gap: 6px;
+  font-size: .92rem;
+}
+
+.public-auth-modal__form input{
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.03);
+  color: var(--text);
+  font: inherit;
+}
+
+.public-auth-modal__submit{
+  min-height: 48px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--primary, #6c8cff);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.public-auth-modal__submit:disabled,
+.public-auth-modal__tabs button:disabled{
+  opacity: .6;
+  cursor: wait;
+}
+
+.public-auth-modal__link{
+  justify-self: start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: .9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.public-auth-modal__status{
+  min-height: 1.2em;
+  margin: 10px 0 0;
+  font-size: .92rem;
+  color: var(--text-soft);
+}
+
+.public-auth-modal__status.is-error{
+  color: var(--danger, #ff6b6b);
+}
+
+[data-theme="light"] .public-auth-modal__divider::before,
+[data-theme="light"] .public-auth-modal__divider::after{
+  background: rgba(0,0,0,.12);
+}
+
+[data-theme="light"] .public-auth-modal__tabs,
+[data-theme="light"] .public-auth-modal__form input{
+  border-color: rgba(0,0,0,.14);
+  background: rgba(0,0,0,.02);
+}
+
+[data-theme="light"] .public-auth-modal__tabs button.is-active{
+  background: rgba(0,0,0,.07);
+}

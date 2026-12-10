@@ -89,14 +89,25 @@
         </div>
       </div>
 
-      <form id="conta-form" class="account-form hidden">
+      <div id="conta-complete-banner" class="account-notice account-notice--warning hidden" role="alert">
+        <strong>Falta só o seu nome</strong>
+        <p>Para continuar usando o site, preencha seu nome e sobrenome. Se quiser, pode colocar o nome completo.</p>
+      </div>
+
+      <div id="conta-verify-box" class="account-notice hidden">
+        <strong>Confirme seu e-mail</strong>
+        <p>Enviamos um link de confirmação para o seu e-mail. Confirmar ajuda a administração a liberar seu acesso como integrante.</p>
+        <button type="button" id="conta-verify-resend" class="button-outline">Reenviar e-mail de confirmação</button>
+      </div>
+
+      <form id="conta-form" class="account-form hidden" novalidate>
         <label>
           <span>Nome</span>
           <input type="text" id="conta-first-name" maxlength="80" autocomplete="given-name" required />
         </label>
         <label>
           <span>Sobrenome</span>
-          <input type="text" id="conta-last-name" maxlength="120" autocomplete="family-name" />
+          <input type="text" id="conta-last-name" maxlength="120" autocomplete="family-name" required />
         </label>
         <label>
           <span>E-mail</span>
@@ -107,13 +118,15 @@
           <input type="tel" id="conta-phone" maxlength="30" autocomplete="tel" />
         </label>
 
+        <p id="conta-form-error" class="account-form-error" role="alert"></p>
+
         <div class="account-form-actions">
           <button type="submit" class="button-primary">Salvar</button>
         </div>
       </form>
 
       <div id="conta-login-state" class="account-login-state">
-        <button type="button" id="conta-login-button" class="button-primary">Entrar com Google</button>
+        <button type="button" id="conta-login-button" class="button-primary">Entrar ou criar conta</button>
       </div>
     </div>
   </section>

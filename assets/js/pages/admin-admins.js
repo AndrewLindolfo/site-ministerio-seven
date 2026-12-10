@@ -1,5 +1,6 @@
 import { listAdmins, saveSecondaryAdmin, removeSecondaryAdmin, DEFAULT_PERMISSIONS, cloneDefaultPermissions, getEffectivePermissions, isPrimaryAdmin } from "../services/admin-permissions-service.js";
 import { recordAdminActivity } from "../services/admin-activity-service.js";
+import { takeCadastroPrefill } from "../lib/cadastro-prefill.js";
 
 const LABELS = {
   musicas: { create: "Pode criar", edit: "Pode editar", delete: "Pode excluir" },
@@ -12,7 +13,8 @@ const LABELS = {
   notificacoes: { create: "Pode criar", edit: "Pode editar", delete: "Pode excluir", popup: "Usar pop-up", top: "Usar exibir no topo", buttonLink: "Usar botão/link", beforeStart: "Usar exibir antes da data de início" },
   ensaios: { create: "Pode criar", edit: "Pode editar", delete: "Pode excluir" },
   tutoriais: { create: "Pode criar", edit: "Pode editar", delete: "Pode excluir" },
-  logs: { view: "Pode ver" }
+  logs: { view: "Pode ver" },
+  pessoas: { view: "Pode ver a lista", block: "Pode bloquear e desbloquear acesso" }
 };
 
 function qs(sel){ return document.querySelector(sel); }
@@ -103,11 +105,40 @@ function summarizePermissions(item) {
   return tags;
 }
 
+let lastSecondaryList = [];
+
+function loadAdminIntoForm(item) {
+  qs("#admin-secondary-id").value = item.id || "";
+  qs("#admin-secondary-name").value = item.name || item.nome || "";
+  qs("#admin-secondary-email").value = item.email || "";
+  writePermissionsToForm(item.permissions || {});
+  updateUidStatusText(item);
+}
+
+function applyPrefill(prefill = null) {
+  if (!prefill?.email) return;
+  const note = qs("#admin-prefill-note");
+  const text = qs("#admin-prefill-text");
+  const existing = lastSecondaryList.find((item) => String(item.email || "").toLowerCase() === prefill.email);
+  if (existing) {
+    loadAdminIntoForm(existing);
+    if (text) text.textContent = "Esta pessoa já é ADM. Os dados dela foram abertos para edição.";
+  } else {
+    resetForm();
+    qs("#admin-secondary-name").value = prefill.name || "";
+    qs("#admin-secondary-email").value = prefill.email;
+    if (text) text.textContent = "Nome e e-mail já foram preenchidos.";
+  }
+  note?.classList.remove("hidden");
+  qs("#admin-secondary-name")?.focus();
+}
+
 async function renderList() {
   const root = qs("#admin-secondary-list");
   if (!root) return;
   setStatus("Carregando administradores…");
   const secondary = (await listAdmins()).filter((item) => !isPrimaryAdmin(item));
+  lastSecondaryList = secondary;
 
   root.innerHTML = secondary.length ? secondary.map((item) => `
     <div class="admin-list-card">
@@ -130,11 +161,7 @@ async function renderList() {
   root.querySelectorAll("[data-edit-id]").forEach((btn) => btn.addEventListener("click", () => {
     const item = secondary.find((entry) => entry.id === btn.dataset.editId);
     if (!item) return;
-    qs("#admin-secondary-id").value = item.id || "";
-    qs("#admin-secondary-name").value = item.name || item.nome || "";
-    qs("#admin-secondary-email").value = item.email || "";
-    writePermissionsToForm(item.permissions || {});
-    updateUidStatusText(item);
+    loadAdminIntoForm(item);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }));
 
@@ -157,8 +184,11 @@ async function renderList() {
 document.addEventListener("DOMContentLoaded", async () => {
   renderPermissionToggles();
   resetForm();
+  const prefill = takeCadastroPrefill("admin");
+  if (prefill) applyPrefill(prefill);
   try {
     await renderList();
+    if (prefill) applyPrefill(prefill);
   } catch (error) {
     console.error("Erro ao carregar administradores:", error);
     setStatus(error?.message || "Não foi possível carregar os administradores.", true);

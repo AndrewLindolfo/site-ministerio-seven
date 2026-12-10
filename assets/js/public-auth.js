@@ -2,16 +2,23 @@ import { auth, provider } from "./firebase.js";
 import { getAdminProfileForUser } from "./auth.js";
 import {
   signInWithPopup,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  updateProfile,
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getPublicUserProfile, normalizeProfilePhotoUrl, savePublicUserProfile } from "./services/public-user-service.js";
+import { getPublicUserProfile, isUserBlocked, normalizeProfilePhotoUrl, syncUserRecord } from "./services/public-user-service.js";
 import { getMemberProfileForUser, memberCanViewTutorials } from "./services/member-permissions-service.js";
 import {
   clearPublicAuthPreview,
   ensurePublicUserSlot,
   writePublicAuthPreview
 } from "./modules/public-auth-shell.js";
+import { cleanPersonName, hasFullName, profileHasFullName } from "./lib/person-name.js";
+import { getPageName } from "./lib/page-route.js";
 
 let currentUser = null;
 let currentMenu = null;
@@ -27,6 +34,10 @@ let publicAuthInitialized = false;
 const authReadyPromise = new Promise((resolve) => {
   authReadyResolver = resolve;
 });
+const AFTER_PROFILE_KEY = "seven_after_profile_url";
+// Enquanto a conta por e-mail/senha é criada, o nome ainda está sendo gravado
+// na conta; o observador de login espera essa etapa terminar.
+let signupGate = null;
 
 function normalize(email = "") {
   return String(email || "").trim().toLowerCase();
@@ -80,6 +91,25 @@ function ensureAuthModal() {
         <span class="public-auth-modal__google-icon" aria-hidden="true"><img src="/assets/img/ui/logo-g-login.png" alt="" class="public-auth-modal__google-image" /></span>
         <span>Continuar com Google</span>
       </button>
+      <div class="public-auth-modal__divider"><span>ou use seu e-mail</span></div>
+      <div class="public-auth-modal__tabs" role="tablist">
+        <button type="button" class="is-active" data-public-auth-tab="login" role="tab" aria-selected="true">Entrar</button>
+        <button type="button" data-public-auth-tab="signup" role="tab" aria-selected="false">Criar conta</button>
+      </div>
+      <form id="public-email-login-form" class="public-auth-modal__form" novalidate>
+        <label><span>E-mail</span><input type="email" id="public-login-email" autocomplete="email" maxlength="254" required /></label>
+        <label><span>Senha</span><input type="password" id="public-login-password" autocomplete="current-password" maxlength="128" required /></label>
+        <button type="submit" class="public-auth-modal__submit">Entrar</button>
+        <button type="button" id="public-forgot-password" class="public-auth-modal__link">Esqueci minha senha</button>
+      </form>
+      <form id="public-email-signup-form" class="public-auth-modal__form hidden" novalidate>
+        <label><span>Nome e sobrenome</span><input type="text" id="public-signup-name" autocomplete="name" maxlength="200" required placeholder="Ex.: Maria Souza" /></label>
+        <label><span>E-mail</span><input type="email" id="public-signup-email" autocomplete="email" maxlength="254" required /></label>
+        <label><span>Senha (mínimo 8 caracteres)</span><input type="password" id="public-signup-password" autocomplete="new-password" minlength="8" maxlength="128" required /></label>
+        <label><span>Repita a senha</span><input type="password" id="public-signup-password2" autocomplete="new-password" minlength="8" maxlength="128" required /></label>
+        <button type="submit" class="public-auth-modal__submit">Criar conta</button>
+      </form>
+      <p id="public-auth-status" class="public-auth-modal__status" role="status" aria-live="polite"></p>
       <p class="public-auth-modal__footnote">O login não é obrigatório para navegar no site. Ele é usado apenas para recursos pessoais.</p>
     </div>
   `;
@@ -106,6 +136,140 @@ function ensureAuthModal() {
       }
     } finally {
       button.disabled = false;
+    }
+  });
+
+  bindEmailAuthForms(modal);
+}
+
+function setModalStatus(message = "", isError = false) {
+  const status = $("#public-auth-status");
+  if (!status) return;
+  status.textContent = message;
+  status.classList.toggle("is-error", Boolean(message) && isError);
+}
+
+function describeEmailAuthError(error) {
+  const code = String(error?.code || "");
+  if (code === "auth/email-already-in-use") return "Este e-mail já tem conta. Use \"Entrar\" ou \"Continuar com Google\", se foi assim que você se cadastrou.";
+  if (code === "auth/invalid-email") return "Digite um e-mail válido.";
+  if (code === "auth/weak-password" || code === "auth/password-does-not-meet-requirements") return "Escolha uma senha mais forte (mínimo 8 caracteres).";
+  if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") return "E-mail ou senha inválidos.";
+  if (code === "auth/user-disabled") return "Esta conta foi desativada.";
+  if (code === "auth/too-many-requests") return "Muitas tentativas. Aguarde alguns minutos e tente novamente.";
+  if (code === "auth/operation-not-allowed") return "O cadastro por e-mail e senha ainda não está ativado no site.";
+  if (code === "auth/network-request-failed") return "Sem conexão. Verifique sua internet e tente novamente.";
+  return "Não foi possível concluir agora. Tente novamente.";
+}
+
+function switchAuthTab(tab = "login") {
+  document.querySelectorAll("[data-public-auth-tab]").forEach((button) => {
+    const active = button.dataset.publicAuthTab === tab;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  $("#public-email-login-form")?.classList.toggle("hidden", tab !== "login");
+  $("#public-email-signup-form")?.classList.toggle("hidden", tab !== "signup");
+  setModalStatus("");
+}
+
+function setFormBusy(form, busy) {
+  form?.querySelectorAll("input, button").forEach((control) => { control.disabled = busy; });
+}
+
+function bindEmailAuthForms(modal) {
+  modal.querySelectorAll("[data-public-auth-tab]").forEach((button) => {
+    button.addEventListener("click", () => switchAuthTab(button.dataset.publicAuthTab));
+  });
+
+  $("#public-email-login-form")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const email = String($("#public-login-email")?.value || "").trim().toLowerCase();
+    const password = String($("#public-login-password")?.value || "");
+    if (!email || !password) {
+      setModalStatus("Preencha e-mail e senha.", true);
+      return;
+    }
+    setFormBusy(form, true);
+    setModalStatus("Entrando…");
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      form.reset();
+      setModalStatus("");
+      closePublicAuthModal();
+    } catch (error) {
+      setModalStatus(describeEmailAuthError(error), true);
+    } finally {
+      setFormBusy(form, false);
+    }
+  });
+
+  $("#public-forgot-password")?.addEventListener("click", async () => {
+    const email = String($("#public-login-email")?.value || "").trim().toLowerCase();
+    if (!email) {
+      setModalStatus("Digite seu e-mail no campo acima e toque de novo em \"Esqueci minha senha\".", true);
+      $("#public-login-email")?.focus();
+      return;
+    }
+    try {
+      await sendPasswordResetEmail(auth, email);
+    } catch (error) {
+      if (String(error?.code || "") === "auth/invalid-email") {
+        setModalStatus(describeEmailAuthError(error), true);
+        return;
+      }
+    }
+    setModalStatus("Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha.");
+  });
+
+  $("#public-email-signup-form")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const name = cleanPersonName($("#public-signup-name")?.value || "");
+    const email = String($("#public-signup-email")?.value || "").trim().toLowerCase();
+    const password = String($("#public-signup-password")?.value || "");
+    const confirm = String($("#public-signup-password2")?.value || "");
+    if (!hasFullName(name)) {
+      setModalStatus("Digite pelo menos seu nome e sobrenome.", true);
+      $("#public-signup-name")?.focus();
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setModalStatus("Digite um e-mail válido.", true);
+      return;
+    }
+    if (password.length < 8) {
+      setModalStatus("A senha precisa ter pelo menos 8 caracteres.", true);
+      return;
+    }
+    if (password !== confirm) {
+      setModalStatus("As duas senhas não são iguais.", true);
+      return;
+    }
+    setFormBusy(form, true);
+    setModalStatus("Criando sua conta…");
+    signupGate = (async () => {
+      const credential = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(credential.user, { displayName: name.slice(0, 200) });
+      try {
+        await sendEmailVerification(credential.user);
+      } catch (error) {
+        console.warn("Não foi possível enviar o e-mail de confirmação.", error);
+      }
+      return credential.user;
+    })();
+    try {
+      await signupGate;
+      form.reset();
+      setModalStatus("");
+      closePublicAuthModal();
+      alert("Conta criada! Enviamos um e-mail para confirmar seu endereço.");
+    } catch (error) {
+      setModalStatus(describeEmailAuthError(error), true);
+    } finally {
+      signupGate = null;
+      setFormBusy(form, false);
     }
   });
 }
@@ -135,9 +299,9 @@ function closeUserMenu() {
   $("#public-user-toggle")?.setAttribute("aria-expanded", "false");
 }
 
-async function buildProfileData(user) {
+async function buildProfileData(user, record = null) {
   const email = normalize(user?.email || "");
-  const profile = await getPublicUserProfile(user?.uid || "");
+  const profile = record || await getPublicUserProfile(user?.uid || "");
   const firstName = profile?.firstName || user?.displayName?.split(" ")?.[0] || "";
   const lastName = profile?.lastName || user?.displayName?.split(" ").slice(1).join(" ") || "";
 
@@ -234,32 +398,59 @@ async function renderHeaderAuth(user) {
     return;
   }
 
+  if (signupGate) {
+    try { await signupGate; } catch {}
+  }
+
+  if (await isUserBlocked(user.uid)) {
+    currentUser = null;
+    await signOut(auth);
+    alert("Seu acesso ao site foi bloqueado pela administração do Ministério Seven.");
+    return;
+  }
+
+  const record = await syncUserRecord(user);
   const [profileResult, adminResult, memberResult] = await Promise.allSettled([
-    buildProfileData(user),
+    buildProfileData(user, record),
     resolveAdminStatus(user),
     getMemberProfileForUser(user)
   ]);
   if (profileResult.status !== "fulfilled") throw profileResult.reason;
   const profile = profileResult.value;
+  profile.isNewProfile = false;
   if (adminResult.status === "fulfilled") profile.isAdmin = Boolean(adminResult.value);
   else console.warn("Não foi possível verificar o acesso administrativo.", adminResult.reason);
   if (memberResult.status === "fulfilled") {
     profile.isMember = Boolean(memberResult.value);
     profile.canViewTutorials = memberCanViewTutorials(memberResult.value);
+  } else {
+    console.warn("Não foi possível verificar o acesso de integrante.", memberResult.reason);
   }
-  else console.warn("Não foi possível verificar o acesso de integrante.", memberResult.reason);
   currentUser = { ...profile, firebaseUser: user };
-  if (profile.isNewProfile) {
-    await savePublicUserProfile(profile.uid, {
-      firstName: profile.firstName,
-      lastName: profile.lastName,
-      displayName: profile.displayName,
-      email: profile.email,
-      phone: profile.phone,
-      photoURL: profile.photoURL
-    });
-  }
   if (slot) await renderLoggedIn(slot, profile);
+  enforceProfileCompletion(profile);
+}
+
+// Quem ainda não tem nome e sobrenome é levado ao "Minha conta" e só segue
+// depois de preencher.
+function enforceProfileCompletion(profile) {
+  if (profileHasFullName(profile)) return;
+  if (getPageName(window.location.pathname) === "conta") return;
+  try {
+    sessionStorage.setItem(AFTER_PROFILE_KEY, window.location.href);
+  } catch {}
+  window.location.href = "/conta?completar=1";
+}
+
+export function takeAfterProfileUrl() {
+  try {
+    const url = sessionStorage.getItem(AFTER_PROFILE_KEY) || "";
+    sessionStorage.removeItem(AFTER_PROFILE_KEY);
+    const parsed = url ? new URL(url) : null;
+    return parsed && parsed.origin === window.location.origin ? parsed.href : "";
+  } catch {
+    return "";
+  }
 }
 
 async function handleAuthState(user) {

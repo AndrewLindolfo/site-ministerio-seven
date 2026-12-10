@@ -7,9 +7,11 @@ import {
 } from "../services/member-permissions-service.js";
 import { watchAuth } from "../auth.js";
 import { galeria } from "../services/galeria-service.js";
+import { takeCadastroPrefill } from "../lib/cadastro-prefill.js";
 
 const $ = (selector) => document.querySelector(selector);
 let members = [];
+let pendingPrefill = takeCadastroPrefill("integrante");
 // permissões da galeria ficam no servidor da galeria (por e-mail).
 // undefined = carregando; null = servidor fora do ar; Map = carregadas
 let permissoesGaleria;
@@ -84,6 +86,26 @@ function resetForm() {
   $("#member-uid-status").textContent = "No primeiro login válido, a conta Google será vinculada automaticamente a este integrante.";
   writePermissions();
   escreverGaleria();
+}
+
+// Vindo de "Pessoas cadastradas": abre o cadastro com nome e e-mail preenchidos.
+function applyPrefill() {
+  const prefill = pendingPrefill;
+  if (!prefill?.email) return;
+  pendingPrefill = null;
+  const existing = members.find((item) => String(item.email || "").toLowerCase() === prefill.email);
+  if (existing) {
+    document.querySelector(`[data-edit-member="${CSS.escape(existing.id)}"]`)?.click();
+    $("#member-prefill-text").textContent = "Esta pessoa já é integrante. Os dados dela foram abertos para edição.";
+  } else {
+    resetForm();
+    $("#member-name").value = prefill.name || "";
+    $("#member-email").value = prefill.email;
+    escreverGaleria(prefill.email);
+    $("#member-prefill-text").textContent = "Nome e e-mail já foram preenchidos.";
+  }
+  $("#member-prefill-note").classList.remove("hidden");
+  $("#member-name").focus();
 }
 
 function permissionTags(member) {
@@ -189,6 +211,7 @@ watchAuth(async (user) => {
     escreverGaleria($("#member-email").value);
     renderList();
     loaded = true;
+    applyPrefill();
   } catch (error) {
     setStatus(error?.message || "Não foi possível carregar os integrantes.", true);
   }
